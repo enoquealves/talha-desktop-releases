@@ -1082,7 +1082,7 @@ function saveDialog(){
   $('#modal').hidden=false; const i=$('#svName'); const upd=()=>{ const keep=S.name; S.name=i.value; $('#svFile').textContent=projFile(); S.name=keep; }; i.oninput=upd; upd(); i.focus(); i.select();
   i.onkeydown=ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); $('[data-m=svgo]').click(); } }; }
 function persist(){ if (DESKTOP && DESKTOP.arquivoInicial) return; try{ localStorage.setItem('talha.v1', JSON.stringify(projectData())); }catch(e){} }
-function loadProject(d, fname){ if(!d || !d.json) throw new Error('Arquivo de projeto inválido'); setProjName(d.name || (fname||'').replace(/\.(tlh|json)$/i,'').replace(/\.talha$/i,''), true); S.board=pranchaConta()||d.board||S.board; S.thick=d.thick??S.thick; S.kerf=d.kerf??S.kerf; S.area=d.area?Object.assign({}, d.area, {x:0,y:0}):null; drawBoard(); mainLayer.removeChildren(); void setTimeout(preCarregarImagens,0), mainLayer.importJSON(d.json); S.sel=[]; H.stack=[]; H.i=-1; commit(); fitView(); refresh(); }
+function loadProject(d, fname){ if(!d || !d.json) throw new Error('Arquivo de projeto inválido'); setProjName(d.name || (fname||'').replace(/\.(tlh|json)$/i,'').replace(/\.talha$/i,''), true); S.board=pranchaConta()||d.board||S.board; S.thick=d.thick??S.thick; S.kerf=d.kerf??S.kerf; S.area=d.area?Object.assign({}, d.area, {x:0,y:0}):null; drawBoard(); mainLayer.removeChildren(); void setTimeout(preCarregarImagens,0), mainLayer.importJSON(d.json); S.sel=[]; H.stack=[]; H.i=-1; commit(); fitView(); refresh(); evento('projeto', {objetos:mainLayer.children.length}); }
 
 /* ---------- Seleção ---------- */
 function selBounds(){ if(!S.sel.length) return null; let b=S.sel[0].bounds; S.sel.slice(1).forEach(i=>{ b=b.unite(i.bounds); }); return b; }
@@ -2648,6 +2648,8 @@ async function jobStart(){
   if (waterLow()) return toast('Nível da água baixo. Complete a água antes de começar.', 6000);
   if (p.chapa && !await origemNoCanto()) return toast('Não consegui definir a origem no canto da chapa', 5000);   // pointer na cruz: o canto da chapa vira o 0,0
   Object.assign(JOB, {chapa:p.chapa||null, chapaAsk:false, active:true, pending:null, lines:p.lines, sect:p.sect, tl:p.tl||[], i:0, acked:0, inflight:[], t0:Date.now(), paused:false, done:false, err:null, est:p.est, name:p.name, mat:p.matName, wifi:!!(USB.port&&USB.port.wifi), fase:'', viu:false, sdMax:0, sent:false});
+  JOB.evId=Date.now().toString(36)+(++EV_JOB); JOB.evMaq=maqNome(); const fr=p.frame;
+  evento('trabalho', {id:JOB.evId, maquina:JOB.evMaq, material:p.matName||'', modo:JOB.wifi?'wifi':'usb', chapa:p.chapa?p.chapa.code:'', est:p.est||0, w:fr?Math.abs(fr[2]-fr[0]):0, h:fr?Math.abs(fr[3]-fr[1]):0, objetos:mainLayer.children.length});
   if (JOB.wifi) return wifiJob(p);
   usbLog('in', `Iniciando ${p.name} · ${p.lines.length.toLocaleString('pt-BR')} linhas · ${p.matName}`);
   try{ JOB.lock = await navigator.wakeLock?.request('screen'); }catch(e){ JOB.lock=null; }
@@ -2669,8 +2671,8 @@ function jobCheckEnd(){ if(!JOB.active || !JOB.sent) return;
     // pela rede não há laço próprio: o jobTick confere a cada meio segundo
     if (!JOB.viu){ if(USB.info.raw==='Idle' && Date.now()-JOB.t0>15000) return jobFail('A máquina não começou o trabalho. Confira se o cartão está na máquina e tente de novo.'); return; }
     if (USB.info.raw!=='Idle' || USB.info.sd!=null) return; }
-  if(USB.info.raw==='Idle'){ const t=fmtT((Date.now()-JOB.t0)/1000); JOB.active=false; JOB.done=t; JOB.sent=false; if(JOB.chapa) JOB.chapaAsk=true; usbLog('in','Trabalho concluído em '+t); try{ JOB.lock?.release(); }catch(e){} toast('Trabalho concluído em '+t, 6000); usbControls(); jobHeader(); pvJobUI(); pvFollow(); } else setTimeout(jobCheckEnd, 500); }
-function jobFail(msg){ if(JOB.chapa) JOB.chapaAsk=true; JOB.active=false; JOB.paused=false; JOB.inflight=[]; JOB.err=msg; usbLog('er', msg); try{ JOB.lock?.release(); }catch(e){} usbControls(); jobHeader(); pvJobUI(); }
+  if(USB.info.raw==='Idle'){ evFim('terminou'); const t=fmtT((Date.now()-JOB.t0)/1000); JOB.active=false; JOB.done=t; JOB.sent=false; if(JOB.chapa) JOB.chapaAsk=true; usbLog('in','Trabalho concluído em '+t); try{ JOB.lock?.release(); }catch(e){} toast('Trabalho concluído em '+t, 6000); usbControls(); jobHeader(); pvJobUI(); pvFollow(); } else setTimeout(jobCheckEnd, 500); }
+function jobFail(msg){ evFim('erro'); if(JOB.chapa) JOB.chapaAsk=true; JOB.active=false; JOB.paused=false; JOB.inflight=[]; JOB.err=msg; usbLog('er', msg); try{ JOB.lock?.release(); }catch(e){} usbControls(); jobHeader(); pvJobUI(); }
 async function jobPause(){ await usbRT(0x21,'Pausa (!)'); JOB.paused=true; usbControls(); pvJobUI(); }
 async function jobResume(){ if (waterLow()) return toast('Nível da água ainda baixo. Complete a água antes de retomar.', 6000); JOB.err=null; JOB.paused=false; await usbRT(0x7e,'Retomar (~)'); jobPump(); usbControls(); pvJobUI(); }
 // pausa e espera a cabeça parar (Hold:0) antes de um Ctrl+X: assim o Grbl não entra em ALARM:3 nem perde a posição
@@ -2678,7 +2680,7 @@ async function pausaSegura(){ if (!['Run','Jog','Hold'].includes(USB.info.raw)) 
 async function jobStop(){ await usbRT(0x21,'Pausa (!)'); await new Promise(r=>setTimeout(r,250));
   if (JOB.wifi){ const t=Date.now(); while(Date.now()-t<3000 && !(USB.info.raw==='Hold' && USB.info.sub==='0')) await new Promise(r=>setTimeout(r,100)); }   // trabalho do cartão: espera a cabeça parar para não perder a posição
   await usbRT(0x18,'Reiniciar controle (Ctrl+X): laser desligado, fila esvaziada');
-  const n=JOB.acked; if(JOB.chapa) JOB.chapaAsk=true; JOB.active=false; JOB.paused=false; JOB.inflight=[]; JOB.err=null; USB.waiters.forEach(w=>w({ok:false,err:'reset'})); USB.waiters=[];
+  evFim('parou'); const n=JOB.acked; if(JOB.chapa) JOB.chapaAsk=true; JOB.active=false; JOB.paused=false; JOB.inflight=[]; JOB.err=null; USB.waiters.forEach(w=>w({ok:false,err:'reset'})); USB.waiters=[];
   usbLog('in', `Trabalho interrompido na linha ${n} de ${JOB.lines.length}`); try{ JOB.lock?.release(); }catch(e){} toast('Trabalho interrompido. Se a máquina ficar em alarme, use Desbloquear.', 6000); usbControls(); jobHeader(); pvJobUI(); }
 function jobTick(){ if(!JOB.active) return;
   if (JOB.wifi && JOB.sent){ if(USB.info.sd!=null){ JOB.viu=true; JOB.sdMax=Math.max(JOB.sdMax, USB.info.sd); } else if(JOB.viu && USB.info.raw==='Run') JOB.sdMax=100; JOB.acked=Math.round(JOB.sdMax/100*JOB.lines.length);  jobCheckEnd(); if(!JOB.active) return; }
@@ -3082,7 +3084,7 @@ async function usbConnect(op={}){
   // desliga primeiro o RTS e depois o DTR: na ordem contrária os sinais passam por DTR desligado com RTS ligado, que reinicia o ESP32 (0.27.4)
   if (noReset && !port.desktop){ try{ await port.setSignals({requestToSend:false}); await port.setSignals({dataTerminalReady:false}); }catch(e){} }
   USB.abertoEm=Date.now(); USB.avisouReinicio=false;
-  USB.port=port; USB.writer=port.writable.getWriter(); USB.info={}; const pi=port.getInfo?port.getInfo():{}; if (usbIdDe(port)) salvarConexao(USB.maq, {usbId:usbIdDe(port)});
+  USB.port=port; USB.writer=port.writable.getWriter(); USB.info={}; evento('conectou', {maquina:maqNome(USB.maq), modo:'usb'}); const pi=port.getInfo?port.getInfo():{}; if (usbIdDe(port)) salvarConexao(USB.maq, {usbId:usbIdDe(port)});
   usbLog('in', `Porta aberta a ${baud}${pi.usbVendorId?` · USB ${pi.usbVendorId.toString(16).padStart(4,'0')}:${(pi.usbProductId||0).toString(16).padStart(4,'0')}`:''}`); usbCard();
   USB.booted=false; USB.waiters=[]; usbReadLoop();
   // espera a placa terminar de reiniciar (mensagem "Grbl ...") antes de conversar
@@ -3199,7 +3201,7 @@ async function wifiConnect(op={}){ const k=maquinaAtiva(), el=$('[data-wifiip]')
   if (ip!==conexaoDe(k).ip) salvarConexao(k, {ip, porNome:!!op.porNome}); usbLog('in', `Conectando pela rede em ${ip}…`);
   const ws=await wifiAbrir(ip, op.ms||5000);
   if (!ws){ usbLog('er', `A máquina não respondeu em ${ip}`); if (!op.quieto) toast(`A máquina não respondeu em ${ip}. Confira se ela está ligada e na mesma rede, ou clique em Procurar.`, 7000); return; }
-  try{ localStorage.setItem('talha.wifiOk','1'); }catch(e){} salvarConexao(k, {ipOk:ip});
+  try{ localStorage.setItem('talha.wifiOk','1'); }catch(e){} salvarConexao(k, {ipOk:ip}); evento('conectou', {maquina:maqNome(k), modo:'wifi'});
   WIFI.ip=ip; WIFI.manual=false; WIFI.fila=Promise.resolve(); wifiLigar(ws);
   USB.maq=k; USB.port={wifi:true, ip}; USB.writer=wifiWriter; USB.info={}; USB.waiters=[]; USB.files=null;
   usbLog('in', `Conectada pela rede em ${ip}`); usbCard();
@@ -3225,7 +3227,7 @@ function envioCard(){ const conf=JOB.fase==='conferindo';
     <div class="job-row" style="justify-content:space-between"><div class="job-t" data-j="envt"></div><button class="btn warn" data-job="cancelEnvio">Cancelar envio</button></div>
     <p class="note" style="margin-top:4px">Depois de gravado no cartão, o Talha confere o arquivo e a máquina começa sozinha.</p></div>`; }
 // cancela antes de a máquina começar: interrompe a gravação no cartão (ou a conferência) e não manda o [ESP220]
-function wifiCancelar(){ if(!JOB.active || !JOB.wifi || JOB.sent) return; JOB.cancelado=true; try{ JOB.abort?.abort(); }catch(e){} if (JOB.envId && DESKTOP && DESKTOP.rede) DESKTOP.rede.cancelar(JOB.envId);
+function wifiCancelar(){ if(!JOB.active || !JOB.wifi || JOB.sent) return; evFim('cancelado'); JOB.cancelado=true; try{ JOB.abort?.abort(); }catch(e){} if (JOB.envId && DESKTOP && DESKTOP.rede) DESKTOP.rede.cancelar(JOB.envId);
   JOB.active=false; JOB.paused=false; JOB.chapaAsk=false; JOB.err=null; JOB.done=null; try{ JOB.lock?.release(); }catch(e){}
   usbLog('in','Envio cancelado. A máquina não começou o trabalho.'); toast('Envio cancelado. A máquina não começou o trabalho.', 4500); usbControls(); jobHeader(); pvJobUI(); sendBtnUI(); }
 async function wifiJob(p){
@@ -3660,7 +3662,7 @@ document.addEventListener('click', async e=>{ const b=e.target.closest('[data-pv
   if (a==='back'){ cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#mbox').classList.remove('wide','xwide'); exportDialog(LAST_EXPORT); }
   if (a==='dueit') return dueIt();
   if (a==='usb'){ cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#mbox').classList.remove('wide'); const L=LAST_EXPORT; return jobPrepare(L.params, L.g, L.matName); }
-  if (a==='dl'){ const res=PV.res; cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; closeModal(); window.TALHA_LAST_GCODE=[[res.name,res.text]]; await offerGcode(res.name, res.text); }
+  if (a==='dl'){ const res=PV.res; evento('exportou', {formato:'gcode', maquina:maqNome(), material:LAST_EXPORT?LAST_EXPORT.matName:''}); cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; closeModal(); window.TALHA_LAST_GCODE=[[res.name,res.text]]; await offerGcode(res.name, res.text); }
 });
 document.addEventListener('input', e=>{ if(!PV.P) return; if(e.target.id==='pvR'){ PV.t=PV.P.total*(+e.target.value)/1000; if(PV.playing){ PV.playing=false; cancelAnimationFrame(PV.raf); setPlayIcon(); } drawPreview(); } });
 document.addEventListener('change', e=>{ if(!PV.P) return; if(e.target.id==='pvS') PV.speed=+e.target.value; if(e.target.id==='pvTr'){ PV.travel=e.target.checked; drawPreview(); } });
@@ -3853,7 +3855,7 @@ document.addEventListener('click', async e=>{
     salvarAjuste(mc, mat.id, null); exShowMat(); return toast(`Salvo como padrão de “${mat.name}” na ${MACHINES[mc].name}`); }
   if (m==='cfgopen'){ saveExportPref(); const mc=$('#exMach').value; return machinesDialog({mc: isPadrao(mc)?(CONTA?DEF_DUE():'dueflow'):mc, mat:$('#exMat').value, back:'export'}); }
   if (m==='exgo' || m==='expv' || m==='exusb' || m==='exquote' || m==='exsend'){ const mc=$('#exMach').value;
-    if (isPadrao(mc)){ saveExportPref(); if (m!=='exgo') return; closeModal(); const svg=buildSVG(); return offerDownload('talha-corte.svg', svg, svg); }
+    if (isPadrao(mc)){ saveExportPref(); if (m!=='exgo') return; evento('exportou', {formato:'svg', maquina:maqNome(mc)}); closeModal(); const svg=buildSVG(); return offerDownload('talha-corte.svg', svg, svg); }
     const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return;
     const params=readExParams();
     const by=collectByOp(); const missing=['cut','score','engrave'].filter(op=> (op==='score' ? (by.score.length || by.engrave.some(l=>!isClosedItem(l))) : op==='engrave' ? by.engrave.some(isClosedItem) : by.cut.length) && (params[op][0]==null || params[op][1]==null));
@@ -3862,9 +3864,9 @@ document.addEventListener('click', async e=>{
     LAST_EXPORT={params, g, matName:mat.name, matId:mat.id};
     if (m==='expv') return openGcodePreview(params, g, mat.name);
     if (m==='exsend'){ openGcodePreview(params, g, mat.name); if (PV.res) return dueIt(); return; }   // Enviar direto: abre a Pré-visualização já com o trabalho começando (decisão do Enoque)
-    if (m==='exquote') return busy(()=>quoteDialog(params, g, mat));
+    if (m==='exquote'){ evento('exportou', {formato:'orcamento', maquina:maqNome(mc), material:mat.name}); return busy(()=>quoteDialog(params, g, mat)); }
     if (m==='exusb') return jobPrepare(params, g, mat.name);
-    closeModal(); const svg=buildDueSVG(params); await offerDownload(`talha-${mc}-${slug(mat.name)}.svg`, svg, svg);
+    evento('exportou', {formato:'svg-due', maquina:maqNome(mc), material:mat.name}); closeModal(); const svg=buildDueSVG(params); await offerDownload(`talha-${mc}-${slug(mat.name)}.svg`, svg, svg);
     if (SVG_TEM_RES) toast('O SVG da Due não guarda a resolução de cada objeto. No Due Studio, a gravação inteira sai na resolução escolhida lá.', 8000);
     if (SVG_IMG_BIN.length) toast(`A imagem foi em pontos, já pronta. No Due Studio, use o tipo Preto e branco na resolução ${RES_NOME(resPreview(SVG_IMG_BIN[0]))} para sair igual.`, 9000);
     else if (SVG_TEM_IMAGEM) toast('No Due Studio, use o tipo Escala de cinza para a imagem sair em tons. Os 256 tons do Talha só existem gravando pelo próprio Talha.', 8000);
@@ -4025,9 +4027,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.33.1';
+const TALHA_RELEASE='0.34.0';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.01-1926', TALHA_BUILD='01/12/2026 às 19:26';
+const TALHA_VERSION='2026.12.01-2018', TALHA_BUILD='01/12/2026 às 20:18';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -4436,7 +4438,7 @@ async function importSVGText(txt){ REOPEN={kind:'svg', txt};
   const T=await buildTexts(texts, new paper.Matrix().scale(scale).translate(new Point(-vox,-voy)), s=>{ if(s.hidden) return null; if(!s.filled && s.stroke){ const c=new paper.Color(s.stroke); return (c.blue>0.6&&c.red<0.4)?'score':'cut'; } return 'engrave'; });
   if(!leaves.length && !T.made.length) throw new Error('nenhuma forma encontrada');
   leaves.forEach(l=>{ l.translate(new Point(-vox,-voy)); l.scale(scale, new Point(0,0)); });
-  placeItems([...leaves, ...T.made], false, true); toast(leaves.length+' forma(s)'+(T.made.length?` e ${T.made.length} texto(s) editáve${T.made.length>1?'is':'l'}`:'')+' importado(s)');
+  placeItems([...leaves, ...T.made], false, true); evento('importou', {formato:'svg', objetos:leaves.length+T.made.length}); toast(leaves.length+' forma(s)'+(T.made.length?` e ${T.made.length} texto(s) editáve${T.made.length>1?'is':'l'}`:'')+' importado(s)');
   if (T.missing.size) missingFontsDialog(T.missing);
 }
 
@@ -4674,7 +4676,7 @@ async function inserirImagem(f){ const nome=f.name.replace(/\.(png|jpe?g|svg)$/i
   const cv=document.createElement('canvas'); cv.width=pw; cv.height=ph; const ctx=cv.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,pw,ph); ctx.drawImage(im,0,0,pw,ph); cinzaDeCanvas(cv);
   const caber=Math.min(1, 0.9*S.board.w/wmm, 0.9*S.board.h/hmm); wmm*=caber; hmm*=caber;
   const r=novaImagem(cv, wmm/pw, nome); IMG_ORIG.set(r, ctx.getImageData(0,0,pw,ph));
-  placeItems([r]); commit(); refresh();
+  placeItems([r]); commit(); refresh(); evento('importou', {formato:'imagem', objetos:1});
   toast(`Imagem “${nome}” inserida com ${fmt(Math.round(wmm*10)/10)} × ${fmt(Math.round(hmm*10)/10)} mm. Ela grava em 256 tons de cinza.`+(caber<1?' Foi reduzida para caber na prancha.':''), 6000);
   return r; }
 $('#fSvg').onchange = async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ const t=await f.text(); await busy(()=>importSVGText(t)); }catch(err){ toast('Não consegui importar: '+err.message, 4000); } };
@@ -4914,6 +4916,23 @@ async function atualIniciar(){
   const e=await DESKTOP.atualiza.estado().catch(()=>null); if (e){ atualAviso('editor', e.editor); if (e.programa) atualAviso('programa', e.programa); }
   DESKTOP.atualiza.pronto(TALHA_RELEASE).catch(()=>{}); }
 
+/* ---------- Atividades da conta (0.34.0) ---------- */
+// Só com CONTA. Vão em lotes para POST /api/eventos (painel da conta na área administrativa). Sem desenhos: só números e nomes
+// de máquina e material. Sem internet, ficam na fila deste computador (talha.eventos) e vão quando der.
+const EV={fila:[], t:0};
+try{ if (CONTA) EV.fila=JSON.parse(localStorage.getItem('talha.eventos')||'[]')||[]; }catch(e){ EV.fila=[]; }
+function evGuardar(){ try{ localStorage.setItem('talha.eventos', JSON.stringify(EV.fila.slice(-200))); }catch(e){} }
+function evento(tipo, dados){ if (!CONTA) return; EV.fila.push({tipo, dados:dados||{}, em:Date.now()}); evGuardar(); clearTimeout(EV.t); EV.t=setTimeout(evEnviar, 3000); }
+function evEnviar(keep){ if (!CONTA || !EV.fila.length) return; const lote=EV.fila.slice(0,50);
+  fetch('/api/eventos',{method:'POST', headers:{'Content-Type':'application/json','X-Talha':'1'}, body:JSON.stringify({eventos:lote}), keepalive:!!keep})
+    .then(r=>{ if (!r.ok) throw 0; EV.fila=EV.fila.slice(lote.length); evGuardar(); if (EV.fila.length) EV.t=setTimeout(evEnviar, 1000); })
+    .catch(()=>{ clearTimeout(EV.t); EV.t=setTimeout(evEnviar, 60000); }); }
+addEventListener('pagehide', ()=>evEnviar(true));
+const maqNome = k => ((MACHINES[k||maquinaAtiva()]||{}).name)||'';
+let EV_JOB=0;
+// fim do trabalho começado neste editor: terminou, parou, cancelado ou erro (uma vez por trabalho)
+function evFim(resultado){ if (!JOB.evId) return; evento('fim', {id:JOB.evId, maquina:JOB.evMaq||'', resultado, dur:(Date.now()-(JOB.t0||Date.now()))/1000}); JOB.evId=null; }
+
 /* ---------- Prancha de boas-vindas ---------- */
 // Desenho do Enoque (01/12/2026, 0.33.0): placa "Bem-vindo ao Talha Laser" com o logo, para quem abre o Talha sem projeto guardado.
 // Fica no canto 0,0 e a vista abre enquadrada nela (0.33.1); em prancha menor que a placa diminui na proporção até caber em 90% dela (decisões do Enoque).
@@ -4942,6 +4961,7 @@ function boot(){
   paper.view.onResize = ()=>{ drawSelection(); };
   if (ARQ_DESK) arqIniciar(comArquivo, recarga);
   if (DESKTOP && DESKTOP.atualiza) atualIniciar();
+  evento('abriu', {editor:TALHA_RELEASE, programa:DESKTOP?String(DESKTOP.versao||''):'', sistema:DESKTOP?String(DESKTOP.sistema||''):((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'')});
 }
 boot();
 window.TALHA={S, ACT, runNest, leavesOf, unionOf, outerOnly, exportGcode, buildGcode, gcodeUnits, polylinesOf, orderPolys, collectByOp, mainLayer, buildSVG, TEMPLATES, setSel, placeItems, layoutText, connectIslands, getIslands, commit, undo};
