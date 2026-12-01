@@ -1,7 +1,7 @@
 {
-  "versao": "0.31.2",
+  "versao": "0.32.0",
   "programaMinimo": "0.7.0",
-  "sha256": "f8a8abf1f925f0546e2ba4134a6e815da759b3c63442ca281bc149c41d40bf50",
-  "tamanho": 868480,
-  "assinatura": "5i1YzDzOqcIE5WdsOm6QFjEX/ngZVntnq2cqLOU5R+WV2J/CxrRs4WJh52whBIcL1WwxTk9Mvv+gniTjlgWGDg=="
+  "sha256": "64ead5138a768eb12075db71d6710e190055535b8be0c88cb5cadfe89614e6f3",
+  "tamanho": 873189,
+  "assinatura": "aiEsDiqYS5A3xiSJT1lDxsLIYVLYrSdNIAaY8K229xJd+NBWPYiLaBIlkabDd6t89igQuAdmxv38Xmq2pRYjCQ=="
 }

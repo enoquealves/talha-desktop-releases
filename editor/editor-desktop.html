@@ -206,6 +206,8 @@ footer .lg i{width:14px;border-top:2px solid}
 .mat-acts{justify-content:flex-end;margin-top:-2px}
 .duet.ro td{font:500 13px Inter;padding:7px 4px}.duet.ro td:not(:first-child){font-variant-numeric:tabular-nums}.duet .muted{color:var(--muted);font-weight:400}
 .row .btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;margin-right:5px;vertical-align:-3px}
+.duet .cel{display:flex;align-items:center;gap:4px}.duet .cel .field{flex:1;min-width:0}.duet .volta{flex:none;width:18px;height:18px;padding:0;border:0;background:none;color:#e4682a;cursor:pointer;visibility:hidden;display:grid;place-items:center;border-radius:4px}.duet .volta svg{width:14px;height:14px}.duet .volta:hover{background:#fdebdc}.duet .cel.alt .volta{visibility:visible}.duet td b.alt{color:#e4682a}
+.ajuste{font-size:12.5px;line-height:1.5;color:#6b3d12;background:#fff1e5;border:1px solid #f5c9a6;border-left:3px solid #e4682a;border-radius:8px;padding:8px 10px;margin:2px 0 0}.ajuste b{color:#9a3d0a}.ajuste .linkbtn{font-weight:600}
 .duet{width:100%;border-collapse:collapse;margin:8px 0}.duet th{font:600 11px Inter;color:var(--muted);text-align:left;padding:4px}.duet td{padding:4px;vertical-align:middle}.duet td:first-child{width:46%}.duet small{color:var(--muted)}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:62px;padding:8px 4px 7px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;color:var(--ink);transition:background .12s,border-color .12s,box-shadow .12s,transform .06s}
@@ -2774,7 +2776,7 @@ function pvConnRow(){ const ak=maquinaAtiva(), due=DUE_MACHINES();
 function pvTrocarMaquina(k){ if(!LAST_EXPORT) return; definirAtiva(k);
   const mats=dueMaterials(k); let mat=mats.find(m=>m.id===LAST_EXPORT.matId);
   if (!mat){ mat=mats[0]; toast(`“${LAST_EXPORT.matName}” não existe na ${MACHINES[k].name}. Usei “${mat.name}”.`, 5000); }
-  const params=JSON.parse(JSON.stringify(mat.p)), g=Object.assign({}, LAST_EXPORT.g, {machine:k}); delete g.xform; delete g.alin; delete g.park;
+  const params=paramsDe(k, mat), g=Object.assign({}, LAST_EXPORT.g, {machine:k}); delete g.xform; delete g.alin; delete g.park;
   try{ const pref=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); pref.machine=k; pref.mat=mat.id; localStorage.setItem('talha.exportPref', JSON.stringify(pref)); }catch(e){}
   LAST_EXPORT={params, g, matName:mat.name, matId:mat.id}; openGcodePreview(params, g, mat.name); }
 document.addEventListener('change', e=>{ if(e.target.id==='pvMaq') pvTrocarMaquina(e.target.value); });
@@ -3745,12 +3747,31 @@ function svgNote(mc){ if (!isPadrao(mc)) return 'Enviar gera o G-code e já mand
 /* ---------- Exportar: escolhe máquina e material; os valores só são mostrados ---------- */
 const LAYER_ROWS=[['cut','Cortar','vermelho'],['score','Marcar','azul'],['engrave','Gravar','preenchido']];
 // Na exportação os valores podem ser mudados só para aquele trabalho; a configuração da máquina não muda
+// Valores mudados no Enviar/Exportar (decisões do Enoque, 0.32.0): ficam guardados por máquina e material em talha.ajustes
+// até a pessoa voltar cada valor (setinha laranja ao lado do campo), voltar todos ou salvar como padrão. O "padrão" aqui é o
+// padrão do usuário (mat.p), que pode ser diferente do catálogo. No app vão para a conta.
+function ajustes(){ try{ return JSON.parse(localStorage.getItem('talha.ajustes')||'{}')||{}; }catch(e){ return {}; } }
+function salvarAjuste(mc, id, p){ const a=ajustes(); a[mc]=a[mc]||{}; if (p) a[mc][id]=p; else delete a[mc][id]; if(!Object.keys(a[mc]).length) delete a[mc]; try{ localStorage.setItem('talha.ajustes', JSON.stringify(a)); }catch(e){} }
+function ajusteDe(mc, mat){ const p=(ajustes()[mc]||{})[mat.id]; if (!p) return null; if (sameP(p, mat.p)){ salvarAjuste(mc, mat.id, null); return null; } return p; }
+const paramsDe = (mc, mat) => JSON.parse(JSON.stringify(ajusteDe(mc, mat) || mat.p));
+const ICO_VOLTA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
+// campo com a setinha de voltar (aparece só quando o valor é diferente do padrão)
+const celPV = (attr, op, k, v) => `<div class="cel"><button type="button" class="volta" data-volta="${attr}|${op}:${k}" tabindex="-1">${ICO_VOLTA}</button><label class="field"><input data-${attr}="${op}:${k}" value="${v}" placeholder="sem valor" inputmode="decimal"></label></div>`;
+// marca de laranja o nome da camada e mostra a setinha nos campos diferentes do padrão; devolve se algum mudou
+function marcarAlterados(attr, base, quem){ let algum=false; const fmtV=v=>v==null?'sem valor':String(v).replace('.',',');
+  $$(`[data-${attr}]`).forEach(i=>{ const [op,k]=i.dataset[attr].split(':'); const b=(base[op]||[])[+k]; const t=String(i.value).trim();
+    const v = t==='' ? null : clampPV(+k, num(t)); const alt = (v==null) !== (b==null) || (v!=null && +v!==+b);
+    const cel=i.closest('.cel'); cel.classList.toggle('alt', alt); cel.querySelector('.volta').title=`Voltar ${quem} (${fmtV(b)})`; if (alt) algum=true; });
+  $$(`[data-${attr}]`).forEach(i=>{ const tr=i.closest('tr'); tr.querySelector('td b').classList.toggle('alt', !!tr.querySelector('.cel.alt')); });
+  return algum; }
 function matTableEx(mat, over){ const val=(op,k)=>{ const v = over ? over[op][k] : (mat.p[op]||[])[k]; return v==null?'':v; };
-  return `<table class="duet"><thead><tr><th>Camada</th><th>Potência (%)</th><th title="Valor de velocidade da Due, não é porcentagem. 100 = 5005 mm/min na gravação e 5050 mm/min no corte; cada ponto a mais soma 50 mm/min. Máximo ${speedMax()} nesta máquina.">Velocidade</th></tr></thead><tbody>${LAYER_ROWS.map(([op,l,d])=>`<tr><td><b>${DUE_LAYERS[op].label}</b><br><small>${l} · ${d}</small></td><td><label class="field"><input data-ex="${op}:0" value="${val(op,0)}" placeholder="sem valor" inputmode="decimal"></label></td><td><label class="field"><input data-ex="${op}:1" value="${val(op,1)}" placeholder="sem valor" inputmode="decimal"></label></td></tr>`).join('')}</tbody></table>`; }
+  return `<table class="duet"><thead><tr><th>Camada</th><th>Potência (%)</th><th title="Valor de velocidade da Due, não é porcentagem. 100 = 5005 mm/min na gravação e 5050 mm/min no corte; cada ponto a mais soma 50 mm/min. Máximo ${speedMax()} nesta máquina.">Velocidade</th></tr></thead><tbody>${LAYER_ROWS.map(([op,l,d])=>`<tr><td><b>${DUE_LAYERS[op].label}</b><br><small>${l} · ${d}</small></td><td>${celPV('ex',op,0,val(op,0))}</td><td>${celPV('ex',op,1,val(op,1))}</td></tr>`).join('')}</tbody></table>`; }
 function readExParams(){ const p={cut:[null,null],score:[null,null],engrave:[null,null]}; $$('[data-ex]').forEach(i=>{ const [op,k]=i.dataset.ex.split(':'); if(String(i.value).trim()!=='') p[op][+k]=clampPV(+k, num(i.value)); }); return p; }
 const sameP = (a,b) => ['cut','score','engrave'].every(o=>JSON.stringify((a[o]||[null,null]).map(v=>v==null?null:+v))===JSON.stringify((b[o]||[null,null]).map(v=>v==null?null:+v)));
-function exNote(){ const mc=$('#exMach').value; const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return; const changed=!sameP(readExParams(), mat.p);
-  $('#exMatNote').innerHTML = changed ? `<b>Valores alterados só para esta exportação.</b> A configuração da ${MACHINES[mc].name} não muda. <button class="linkbtn" data-m="exrestore">Voltar aos valores do material</button>` : matStatus(mat, mc); }
+function exNote(guardar){ const mc=$('#exMach').value; const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return;
+  const changed=marcarAlterados('ex', mat.p, 'ao seu padrão'); if (guardar) salvarAjuste(mc, mat.id, changed ? readExParams() : null);
+  const el=$('#exMatNote'); el.className = changed ? 'ajuste' : 'note';
+  el.innerHTML = changed ? `<b>Valores diferentes do seu padrão de ${esc(mat.name)} na ${esc(MACHINES[mc].name)}.</b> Eles valem para os próximos trabalhos até você voltar cada valor na setinha, <button class="linkbtn" data-m="exrestore">voltar todos</button> ou <button class="linkbtn" data-m="exsavedef">salvar como padrão</button>.` : matStatus(mat, mc); }
 function matStatus(mat, mc){ const mn=(MACHINES[mc]||{}).name; const shared = !CONTA && MACHINES[mc] && mc!=='dueflow' && mc!=='padrao';
   return mat.edited ? `Valores ajustados por você para a ${mn}.`
    : mat.imported ? `Valores padrão da ${mn}, vindos da configuração importada.`
@@ -3770,7 +3791,7 @@ function exportDialog(restore){
      <div id="exDue" ${!isPadrao(mc)?'':'hidden'}>
        <label class="lab">Material</label>
        <select class="sel" id="exMat">${matOptions(mats, mat.id)}</select>
-       <div id="exMatTbl">${matTableEx(mat, restore && restore.params && restore.matId===mat.id && restore.g && restore.g.machine===mc ? restore.params : null)}</div>
+       <div id="exMatTbl">${matTableEx(mat, restore && restore.params && restore.matId===mat.id && restore.g && restore.g.machine===mc ? restore.params : ajusteDe(mc, mat))}</div>
        <p class="note" id="exMatNote" style="margin:0">${matStatus(mat, mc)}</p>
      </div>
      <p class="note" id="exSvgNote">${svgNote(mc)}</p>
@@ -3815,7 +3836,7 @@ function updResTimes(){ clearTimeout(RT_TIMER); RT_TIMER=setTimeout(async ()=>{ 
 document.addEventListener('input', e=>{ if($('#gRes') && $('#mbox').contains(e.target) && e.target.id!=='gRes') updResTimes(); });
 document.addEventListener('change', e=>{ if($('#gRes') && $('#mbox').contains(e.target) && e.target.id!=='gRes') updResTimes(); });
 document.addEventListener('click', e=>{ if($('#gRes') && e.target.closest('#gOrd')) updResTimes(); });
-function exShowMat(){ const mc=$('#exMach').value; if(isPadrao(mc)) return; const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return; $('#exMatTbl').innerHTML=matTableEx(mat); exNote(); }
+function exShowMat(){ const mc=$('#exMach').value; if(isPadrao(mc)) return; const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return; $('#exMatTbl').innerHTML=matTableEx(mat, ajusteDe(mc, mat)); exNote(); }
 function saveExportPref(extra){ try{ const pref=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); const o={machine:$('#exMach').value, g:readG()}; if($('#exMat')) o.mat=$('#exMat').value; localStorage.setItem('talha.exportPref', JSON.stringify(Object.assign(pref, o, extra||{}))); }catch(err){} }
 function matOptions(mats, cur){ const groups={}; mats.forEach(m=>{ const g=m.builtin?m.fam:'Meus materiais'; (groups[g]=groups[g]||[]).push(m); });
   return Object.entries(groups).map(([g,list])=>`<optgroup label="${esc(g)}">${list.map(m=>`<option value="${esc(m.id)}" ${m.id===cur?'selected':''}>${esc(m.name)}</option>`).join('')}</optgroup>`).join(''); }
@@ -3825,7 +3846,10 @@ document.addEventListener('click', async e=>{
   if ($('#modal').hidden || !$('#exMach')) return;
   const od=e.target.closest('[data-ord]'); if(od){ $$('#gOrd button').forEach(b=>b.classList.toggle('on', b===od)); $('#gOrdNote').innerHTML=ORD_NOTE[od.dataset.ord]; return; }
   const m=(e.target.closest('[data-m]')||{}).dataset?.m;
-  if (m==='exrestore'){ exShowMat(); return; }
+  if (m==='exrestore'){ const mc=$('#exMach').value; salvarAjuste(mc, $('#exMat').value, null); exShowMat(); return; }
+  if (m==='exsavedef'){ const mc=$('#exMach').value; const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return; const p=readExParams();
+    const all=dueOverrides(); const ov=all[mc]=all[mc]||{}; if (sameP(p, mat.mbase)) delete ov[mat.id]; else ov[mat.id]=p; saveDueOverrides(all);
+    salvarAjuste(mc, mat.id, null); exShowMat(); return toast(`Salvo como padrão de “${mat.name}” na ${MACHINES[mc].name}`); }
   if (m==='cfgopen'){ saveExportPref(); const mc=$('#exMach').value; return machinesDialog({mc: isPadrao(mc)?(CONTA?DEF_DUE():'dueflow'):mc, mat:$('#exMat').value, back:'export'}); }
   if (m==='exgo' || m==='expv' || m==='exusb' || m==='exquote' || m==='exsend'){ const mc=$('#exMach').value;
     if (isPadrao(mc)){ saveExportPref(); if (m!=='exgo') return; closeModal(); const svg=buildSVG(); return offerDownload('talha-corte.svg', svg, svg); }
@@ -3849,7 +3873,12 @@ document.addEventListener('change', e=>{
   if (e.target.id==='exMach'){ const mc=e.target.value; $('#exDue').hidden = isPadrao(mc); $('#exCfg').hidden = isPadrao(mc); $('#exG').hidden = isPadrao(mc); $('.ex-grid').classList.toggle('one', isPadrao(mc)); $('#exArea').innerHTML=areaNote(mc); const pb=$('#exPv'); pb.disabled = mc==='padrao'; pb.title = mc==='padrao'?'Disponível para as máquinas Due':''; const qb=$('#exQuote'); qb.disabled = mc==='padrao'; qb.title = mc==='padrao'?'Disponível para as máquinas Due':'Custo e preço de venda de cada peça'; const gb=$('#exGo'); if(gb){ gb.disabled = isPadrao(mc) || !USB.port; gb.title = isPadrao(mc)?'Disponível para as máquinas Due':!USB.port?'Conecte a máquina para enviar':'Gera o G-code e já manda para a máquina conectada'; } const sb=$('#exSvg'); if(sb) sb.title = isPadrao(mc)?'Baixa o SVG para outros programas de corte':'Baixa o SVG com as camadas da Due, para abrir no Due Studio'; $('#exSvgNote').innerHTML=svgNote(mc); exShowMat(); return; }
   if (e.target.id==='exMat') exShowMat();
 });
-document.addEventListener('input', e=>{ if(e.target.dataset && e.target.dataset.ex) exNote(); });
+document.addEventListener('input', e=>{ if(e.target.dataset && e.target.dataset.ex) exNote(true); else if (e.target.dataset && e.target.dataset.due) cfgMarca(); });
+// setinha laranja: volta só aquele campo ao padrão (no Enviar, o padrão do usuário; em Configurações, o do catálogo)
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-volta]'); if(!b) return; const [attr, ok]=b.dataset.volta.split('|'); const [op,k]=ok.split(':');
+  const inp=$(`[data-${attr}="${op}:${k}"]`); if(!inp) return;
+  if (attr==='ex'){ const mat=dueMaterials($('#exMach').value).find(x=>x.id===$('#exMat').value); if(!mat) return; const v=(mat.p[op]||[])[+k]; inp.value = v==null?'':v; exNote(true); }
+  else { const mat=dueMaterials(CFG.mc).find(x=>x.id===CFG.mat); if(!mat) return; const v=(mat.mbase[op]||[])[+k]; inp.value = v==null?'':v; cfgMarca(); } });
 /* ---------- Custos e orçamento ----------
    Custo da peça = material + máquina + mão de obra. Preço = custo ÷ (1 − (impostos + taxa + custos fixos + lucro) ÷ 100), o mark-up divisor do Sebrae. */
 const COST_MACH_DEF = { dueflow:{watts:600} };   // 600 W: potência máxima informada no manual da Due Flow
@@ -3995,9 +4024,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.31.2';
+const TALHA_RELEASE='0.32.0';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.01-0836', TALHA_BUILD='01/12/2026 às 08:36';
+const TALHA_VERSION='2026.12.01-1654', TALHA_BUILD='01/12/2026 às 16:54';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -4104,7 +4133,7 @@ function machinesDialog(o){
   if (CONTA && (!CFG.mc || CFG.add)) return myMachinesDialog();
   const mc=CFG.mc, mn=MACHINES[mc].name, mats=dueMaterials(mc); const mat=mats.find(m=>m.id===CFG.mat)||mats[0]; CFG.mat=mat.id;
   try{ localStorage.setItem('talha.cfgPref', JSON.stringify({mc, mat:mat.id})); }catch(e){}
-  const row=(op,label,desc)=>`<tr><td><b>${DUE_LAYERS[op].label}</b><br><small>${label} · ${desc}</small></td><td><label class="field"><input data-due="${op}:0" value="${pv(mat,op,0)}" placeholder="sem valor" inputmode="decimal"></label></td><td><label class="field"><input data-due="${op}:1" value="${pv(mat,op,1)}" placeholder="sem valor" inputmode="decimal"></label></td></tr>`;
+  const row=(op,label,desc)=>`<tr><td><b>${DUE_LAYERS[op].label}</b><br><small>${label} · ${desc}</small></td><td>${celPV('due',op,0,pv(mat,op,0))}</td><td>${celPV('due',op,1,pv(mat,op,1))}</td></tr>`;
   const shared = !CONTA && mc!=='dueflow';
   const note = mat.edited ? `<b>Valores ajustados por você para a ${mn}.</b> As outras máquinas não mudam. Reset volta ${resetTarget(mat)}.`
    : mat.imported ? `Valores padrão da ${mn}, vindos da configuração importada. Ao salvar, os valores mudam só para a ${mn}.`
@@ -4138,8 +4167,11 @@ function machinesDialog(o){
     </div>
    </div>
    <div class="mfoot"><button class="btn" data-cf="close">${closeLbl}</button></div>`;
-  $('#modal').hidden=false;
+  $('#modal').hidden=false; cfgMarca();
 }
+// Configurações: o padrão é o valor do catálogo (ou da configuração importada, ou de quando o material foi criado)
+const voltaCfg = mat => mat.imported ? 'ao valor da configuração importada' : mat.builtin ? (CONTA ? 'ao valor do catálogo' : 'ao valor da tabela da Due') : 'ao valor de quando o material foi criado';
+function cfgMarca(){ if (!$('[data-due]')) return; const mat=dueMaterials(CFG.mc).find(x=>x.id===CFG.mat); if(mat) marcarAlterados('due', mat.mbase, voltaCfg(mat)); }
 document.addEventListener('click', e=>{ const t=e.target.closest('[data-cftab]'); if(!t) return; if(CFG.tab!=='costs' && cfgDirty()) toast('Alterações não salvas foram descartadas'); machinesDialog({tab:t.dataset.cftab}); });
 const cfgDirty = () => { const mat=dueMaterials(CFG.mc).find(x=>x.id===CFG.mat); if(!mat || !$('[data-due]')) return false; const p=readDueParams(); return ['cut','score','engrave'].some(o=>JSON.stringify(mat.p[o]||[null,null])!==JSON.stringify(p[o])); };
 function readDueParams(){ const p={cut:[null,null],score:[null,null],engrave:[null,null]}; $$('[data-due]').forEach(i=>{ const [op,k]=i.dataset.due.split(':'); if(String(i.value).trim()!=='') p[op][+k]=clampPV(+k, num(i.value)); }); return p; }
