@@ -169,7 +169,7 @@ select.sel{width:100%;height:30px;border:1px solid var(--line);border-radius:7px
 .tcard>button b{display:block;font-size:13px}
 .tcard>button small{color:var(--muted)}
 footer{position:absolute;bottom:0;left:0;right:0;height:28px;border-top:1px solid var(--line);background:var(--panel);display:flex;align-items:center;gap:16px;padding:0 12px;color:var(--muted);font-size:12px}
-footer .lg{display:flex;gap:12px;margin-left:auto}
+footer .lg{display:flex;gap:12px;margin-left:auto}#stAtual{display:inline-flex;align-items:center;gap:7px;color:var(--ink)}#stAtual[hidden]{display:none}.sa-bar{display:inline-block;width:90px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.sa-bar b{display:block;height:100%;width:0;background:#16a34a;transition:width .3s}
 footer .lg span{display:flex;gap:5px;align-items:center}
 footer .lg i{width:14px;border-top:2px solid}
 #modal{position:fixed;inset:0;background:rgba(31,28,23,.45);display:grid;place-items:center;z-index:50}
@@ -266,7 +266,7 @@ footer .lg i{width:14px;border-top:2px solid}
 .cx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.cx .cx-car svg{width:14px;height:14px}
 .cx .cx-ic{display:inline-flex}.cx.on .cx-car{display:none}.cx.on{border-color:#86efac;background:#f0fdf4}.cx.on button{color:#15803d}.cx.on button:hover{background:#dcfce7}.cx.on .cx-car{border-left-color:#86efac}
 .hbtn.send:disabled{background:#c9e9d3;cursor:not-allowed}
-.atual{position:fixed;right:16px;bottom:16px;z-index:65;display:flex;flex-direction:column;gap:8px;max-width:360px}.atual .c{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:11px 13px;font:13px Inter}.atual .c p{margin:4px 0 9px;color:var(--muted);font-size:12.5px}.atual .c .r{display:flex;gap:8px;justify-content:flex-end}.so-desk{display:none!important}body.desktop .so-desk{display:block!important}.recm{max-width:420px}.recm button span{min-width:0}.recm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}.cxm{position:fixed;z-index:70;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:4px;min-width:230px}
+.atual{position:fixed;right:16px;bottom:40px;z-index:65;display:flex;flex-direction:column;gap:8px;max-width:360px}.atual .c{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:11px 13px;font:13px Inter}.atual .c p{margin:4px 0 9px;color:var(--muted);font-size:12.5px}.atual .c .r{display:flex;gap:8px;justify-content:flex-end}.so-desk{display:none!important}body.desktop .so-desk{display:block!important}.recm{max-width:420px}.recm button span{min-width:0}.recm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}.cxm{position:fixed;z-index:70;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:4px;min-width:230px}
 .cxm .h{font:600 11px Inter;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 10px 4px}
 .cxm button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;border-radius:7px;padding:7px 10px;font:500 13px Inter;cursor:pointer;color:var(--ink)}
 .cxm button:hover:not(:disabled){background:#f4efe7}.cxm button.on{background:#f4efe7}.cxm button:disabled{color:#b9b2a8;cursor:default}
@@ -458,6 +458,7 @@ footer .lg i{width:14px;border-top:2px solid}
     </div></div>
   <div class="hwrap"><button class="hbtn" data-hm="helpMenu" aria-haspopup="menu">Ajuda <svg class="caret" viewBox="0 0 10 10" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3.5l3 3 3-3"/></svg></button>
     <div class="hmenu compact" id="helpMenu" role="menu" hidden>
+      <button data-h="verAtual" class="so-desk" role="menuitem" title="Confere agora se há editor ou programa novo"><span>Verificar atualizações</span></button>
       <button data-h="about" role="menuitem"><span>Sobre o Talha</span><kbd id="aboutVer"></kbd></button>
     </div></div>
   </nav>
@@ -506,7 +507,7 @@ footer .lg i{width:14px;border-top:2px solid}
   </aside>
 </div>
 <footer>
-  <span id="stZoom">100%</span><span id="stPos">x 0 · y 0 mm</span><span id="stCount"></span>
+  <span id="stZoom">100%</span><span id="stPos">x 0 · y 0 mm</span><span id="stCount"></span><span id="stAtual" hidden title="O Talha está baixando a versão nova do programa. Pode continuar usando normalmente"><span data-sa="t">Baixando atualização</span><i class="sa-bar"><b data-sa="b"></b></i><span data-sa="p"></span></span>
   <div class="lg"><span><i style="border-color:var(--cut)"></i>Cortar</span><span><i style="border-color:var(--score)"></i>Marcar</span><span><i style="border-color:var(--engrave);border-top-width:6px"></i>Gravar</span></div>
 </footer>
 <div id="modal" hidden><div class="mbox" id="mbox"></div></div>
@@ -3991,9 +3992,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.30.1';
-const DESKTOP_MINIMO='0.6.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.11.30-1936', TALHA_BUILD='30/11/2026 às 19:36';
+const TALHA_RELEASE='0.31.1';
+const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
+const TALHA_VERSION='2026.11.30-2126', TALHA_BUILD='30/11/2026 às 21:26';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -4594,6 +4595,7 @@ $('header').onclick = $('#toolbar').onclick = async e=>{ const oa=e.target.close
   if (e.target.closest('.hmenu')) closeMenus();
   if (a==='snap') return snapToggle();
   if (a==='about') return aboutDialog();
+  if (a==='verAtual'){ closeMenus(); return atualVerificar(); }
   if (a==='zoomIn'||a==='zoomOut') return zoomStep(a==='zoomIn'?1:-1);
   if (a==='fitBoard') return fitView();
   if (a==='zoom100') return zoomTo(96/25.4);
@@ -4820,13 +4822,44 @@ async function arqIniciar(comArquivo, recarga){
    Durante um trabalho na máquina os dois esperam. Decisões do Enoque. */
 function cmpVer(a, b){ const pa=String(a||'0').split(/[.\-]/).map(n=>parseInt(n,10)||0), pb=String(b||'0').split(/[.\-]/).map(n=>parseInt(n,10)||0);
   for (let i=0;i<Math.max(pa.length,pb.length);i++){ const d=(pa[i]||0)-(pb[i]||0); if (d) return d>0?1:-1; } return 0; }
-function atualAviso(tipo, versao){ if (!versao || (tipo==='editor' && cmpVer(versao, TALHA_RELEASE)<=0)) return;
+// tipo 'editor' recebe a versão; tipo 'programa' recebe o estado {versao, fase: disponivel|baixando|pronto|deb, pct, feito, total, erro}
+const ATUAL_OK = new Set();   // versões cujo aviso de download a pessoa já fechou com OK
+const MB = n => (n/1048576).toLocaleString('pt-BR',{maximumFractionDigits:0});
+function atualAviso(tipo, info){
   let box=$('#atual'); if (!box){ box=document.createElement('div'); box.id='atual'; box.className='atual'; document.body.append(box); }
-  box.querySelector(`[data-at="${tipo}"]`)?.remove(); const c=document.createElement('div'); c.className='c'; c.dataset.at=tipo;
-  c.innerHTML = tipo==='editor'
-    ? `<b>Há uma versão nova do editor (${esc(versao)}).</b><p>O projeto aberto continua aberto depois de recarregar.${USB.port?' A conexão com a máquina cai e precisa ser feita de novo.':''}</p><div class="r"><button class="btn" data-atx="fechar">Depois</button><button class="btn go" data-atx="recarregar">Recarregar</button></div>`
-    : `<b>Há uma versão nova do programa (${esc(versao)}).</b><p>O Talha fecha, instala e abre de novo. Se escolher Depois, ela é instalada quando você fechar o programa.</p><div class="r"><button class="btn" data-atx="fechar">Depois</button><button class="btn go" data-atx="instalar">Reiniciar e atualizar</button></div>`;
+  const velho=box.querySelector(`[data-at="${tipo}"]`);
+  if (tipo==='editor'){ const versao=info; if (!versao || cmpVer(versao, TALHA_RELEASE)<=0) return; velho?.remove();
+    const c=document.createElement('div'); c.className='c'; c.dataset.at=tipo;
+    c.innerHTML=`<b>Há uma versão nova do editor (${esc(versao)}).</b><p>O projeto aberto continua aberto depois de recarregar.${USB.port?' A conexão com a máquina cai e precisa ser feita de novo.':''}</p><div class="r"><button class="btn" data-atx="fechar">Depois</button><button class="btn go" data-atx="recarregar">Recarregar</button></div>`;
+    return box.append(c); }
+  const st=info; atualStatus(st); if (!st || !st.versao) return velho?.remove();
+  // achou versão nova: o programa já está baixando por trás; o aviso só informa, e o OK só o fecha (decisão do Enoque)
+  const baixa = st.fase==='disponivel' || st.fase==='baixando';
+  if (baixa && !st.erro && ATUAL_OK.has(st.versao)) return velho?.remove();
+  const k=(baixa?'baixa':st.fase)+'|'+st.versao+'|'+(st.erro||''); if (velho && velho.dataset.k===k) return; velho?.remove();
+  const v=esc(st.versao), c=document.createElement('div'); c.className='c'; c.dataset.at=tipo; c.dataset.k=k;
+  c.innerHTML = st.fase==='pronto'
+    ? `<b>A versão nova do programa (${v}) está pronta para instalar.</b><p>Instalar fecha o Talha, instala e abre de novo. Se escolher Depois, eu pergunto de novo na próxima vez que o programa abrir.</p><div class="r"><button class="btn" data-atx="fechar">Depois</button><button class="btn go" data-atx="instalar">Instalar</button></div>`
+    : st.fase==='deb'
+    ? `<b>Há uma versão nova do programa (${v}).</b><p>Como o Talha foi instalado pelo pacote .deb, baixe o instalador novo na página de versões.</p><div class="r"><button class="btn" data-atx="fechar">Depois</button><button class="btn go" data-atx="site" data-url="${esc(st.url||'')}">Baixar no site</button></div>`
+    : st.erro
+    ? `<b>Não consegui baixar a versão nova do programa (${v}).</b><p>Vou tentar de novo daqui a pouco.</p><div class="r"><button class="btn go" data-atx="ok" data-v="${v}">OK</button></div>`
+    : `<b>Há uma versão nova do programa (${v}).</b><p>Estou baixando pra você em segundo plano e, assim que ela estiver pronta pra instalar, te aviso!</p><div class="r"><button class="btn go" data-atx="ok" data-v="${v}">OK</button></div>`;
   box.append(c); }
+// andamento do download do programa na barra de status (decisão do Enoque)
+function atualStatus(st){ const el=$('#stAtual'); if (!el) return; const on=!!(st && st.fase==='baixando'); el.hidden=!on; if (!on) return;
+  const pct=Math.max(0, Math.min(100, st.pct||0)); el.querySelector('[data-sa=b]').style.width=pct+'%';
+  el.querySelector('[data-sa=p]').textContent = `${pct}%${st.total?` (${MB(st.feito||0)} de ${MB(st.total)} MB)`:''}`; }
+// Ajuda › Verificar atualizações
+async function atualVerificar(){
+  janela(`<h2>Verificar atualizações</h2><p class="note" id="vaTxt">Procurando atualizações…</p><div class="mfoot"><button class="btn" data-m="close">Fechar</button></div>`);
+  let r=null; try{ r=await DESKTOP.atualiza.verificar(); }catch(err){}
+  const t=$('#vaTxt'); if (!t) return;
+  if (!r){ t.textContent='Não consegui procurar agora. Confira a conexão com a internet e tente de novo.'; return; }
+  const edNovo = r.editor && cmpVer(r.editor, TALHA_RELEASE)>0, pr=r.programa;
+  if (edNovo) atualAviso('editor', r.editor); if (pr) atualAviso('programa', pr);
+  if (!edNovo && !pr){ t.innerHTML=`O Talha está atualizado.<br>Editor <b>${esc(TALHA_RELEASE)}</b> · programa <b>${esc(r.versoes.programa)}</b>`; return; }
+  t.innerHTML = [edNovo?`Há um editor novo (${esc(r.editor)}).`:'', pr?(pr.fase==='baixando'?`A versão nova do programa (${esc(pr.versao)}) está sendo baixada.`:`Há uma versão nova do programa (${esc(pr.versao)}).`):''].filter(Boolean).join(' ')+' Os avisos estão no canto de baixo da tela.'; }
 async function atualRecarregar(){
   if (JOB.active) return toast('Recarregue quando o trabalho na máquina terminar.', 5000);
   try{ await DESKTOP.atualiza.guardar(JSON.stringify({p:projectData(), arq:{caminho:ARQ.caminho, nome:ARQ.nome}, sujo:ARQ.sujo})); }
@@ -4836,11 +4869,13 @@ async function atualRecarregar(){
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-atx]'); if (!b) return; const c=b.closest('.c');
   if (b.dataset.atx==='fechar') return c.remove();
   if (b.dataset.atx==='recarregar') return atualRecarregar();
-  if (b.dataset.atx==='instalar'){ if (JOB.active) return toast('Reinicie quando o trabalho na máquina terminar.', 5000); DESKTOP.atualiza.instalarPrograma(); } });
+  if (b.dataset.atx==='instalar'){ if (JOB.active) return toast('Instale quando o trabalho na máquina terminar.', 5000); DESKTOP.atualiza.instalarPrograma(); }
+  if (b.dataset.atx==='ok'){ ATUAL_OK.add(b.dataset.v); c.remove(); }
+  if (b.dataset.atx==='site'){ c.remove(); if (b.dataset.url) window.open(b.dataset.url, '_blank'); } });
 async function atualIniciar(){
   DESKTOP.atualiza.aoEditorNovo(d=>atualAviso('editor', d && d.versao));
-  DESKTOP.atualiza.aoProgramaNovo(d=>atualAviso('programa', d && d.versao));
-  const e=await DESKTOP.atualiza.estado().catch(()=>null); if (e){ atualAviso('editor', e.editor); atualAviso('programa', e.programa); }
+  DESKTOP.atualiza.aoProgramaNovo(d=>atualAviso('programa', d));
+  const e=await DESKTOP.atualiza.estado().catch(()=>null); if (e){ atualAviso('editor', e.editor); if (e.programa) atualAviso('programa', e.programa); }
   DESKTOP.atualiza.pronto(TALHA_RELEASE).catch(()=>{}); }
 
 /* ---------- Início ---------- */
