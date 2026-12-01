@@ -2010,9 +2010,12 @@ $('#tpl').addEventListener('click', e=>{
   const o=e.target.closest('[data-open]'); if(!o) return; const t=TEMPLATES.find(x=>x.id===o.dataset.open); if(t) openTplDialog(t); });
 /* ---------- Janela de modelo com prévia ---------- */
 // No app com contas, cada modelo é gerado no servidor: o editor manda os valores e recebe as peças prontas.
+// Sessão encerrada (a conta entrou em outro lugar): o aviso vem do conta-shim do servidor, sem sair da página,
+// para não cortar um trabalho pelo USB nem perder o projeto aberto. Sem o shim novo, volta à tela de entrar como antes.
+function sessaoFim(d){ if (window.TALHA_SESSAO_FIM) window.TALHA_SESSAO_FIM(d||{}); else location.href='/entrar'; }
 async function gerarNoServidor(id, o){
   const r=await fetch('/api/modelos/'+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json','X-Talha':'1'},body:JSON.stringify({opts:o})});
-  const d=await r.json().catch(()=>({})); if (r.status===401){ location.href='/entrar'; throw new Error('faça login'); }
+  const d=await r.json().catch(()=>({})); if (r.status===401){ sessaoFim(d); throw new Error(d.erro||'faça login'); }
   if (!r.ok) throw Object.assign(new Error(d.erro||'não foi possível gerar'),{servidor:true});
   const tmp=new Group({insert:false}); const itens=d.itens.map(j=>{ const it=tmp.importJSON(j); it.remove(); return it; });
   if (d.info) itens.info=d.info; if (d.warn) itens.warn=d.warn; if (d.frame) itens.frame=new Rectangle(...d.frame); return itens; }
@@ -3992,9 +3995,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.31.1';
+const TALHA_RELEASE='0.31.2';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.11.30-2126', TALHA_BUILD='30/11/2026 às 21:26';
+const TALHA_VERSION='2026.12.01-0836', TALHA_BUILD='01/12/2026 às 08:36';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -4042,7 +4045,7 @@ document.addEventListener('click', e=>{ const b=e.target.closest('[data-md]'); i
   if (a==='close'){ const back=MDLG.back; MDLG.back=null; if(back==='quote' && QUOTE) return renderQuote(); if(back==='machines') return machinesDialog({}); return closeModal(); }
 });
 /* ---------- Minhas máquinas (app com contas): o usuário adiciona máquinas do catálogo do administrador ---------- */
-const mmApi=async(u,o={})=>{ const r=await fetch(u,{...o,headers:{'Content-Type':'application/json','X-Talha':'1'}}); const d=await r.json().catch(()=>({})); if(r.status===401) location.href='/entrar'; if(!r.ok) throw new Error(d.erro||'não foi possível'); return d; };
+const mmApi=async(u,o={})=>{ const r=await fetch(u,{...o,headers:{'Content-Type':'application/json','X-Talha':'1'}}); const d=await r.json().catch(()=>({})); if(r.status===401) sessaoFim(d); if(!r.ok) throw new Error(d.erro||'não foi possível'); return d; };
 let MM={del:null, edit:null, back:null};
 function myMachinesDialog(o){ MM=Object.assign({del:null, edit:null}, MM, o||{});
   const mine=CONTA.maquinas, cat=CONTA.catalogo, obrig=precisaMaquina(), ativa=maquinaAtiva();
