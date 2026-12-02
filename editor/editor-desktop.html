@@ -868,8 +868,10 @@ function salvarMatPadraoMaq(mc, nome){ let o={}; try{ o=JSON.parse(localStorage.
 const matPadraoAtivo = () => { const mc=maquinaAtiva(); return S.matPadrao && matDeNome(mc, S.matPadrao) ? S.matPadrao : null; };
 function pranchaMatHtml(){ const mc=maquinaAtiva(); if (isPadrao(mc)) return ''; const cur=matPadraoAtivo()||'', dm=matPadraoMaq(mc), mn=esc((MACHINES[mc]||{}).name||'');
   return `<label class="lab" style="margin-top:10px">Material padrão</label><select class="sel" id="bMat" title="Material das peças novas desta prancha"><option value="" ${cur===''?'selected':''}>Indefinido</option>${dueMaterials(mc).map(m=>`<option value="${esc(m.name)}" ${cur===m.name?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
+    ${cur?(ek=>`<p class="note ek-ro" style="margin:4px 0 0">Espessura <b>${fmt(ek.esp)} mm</b> · Kerf <b>${fmt(ek.kerf)} mm</b> · <button class="linkbtn" id="bMatEd">editar no material</button></p>`)(espKerfDe(mc, matDeNome(mc, cur))):''}
     <p class="note" style="margin:4px 0 0">Vale para as peças novas. As que já estão na prancha não mudam.${dm?` Padrão da ${mn}: ${esc(dm)}.`:''}</p>
     <div class="row" style="margin-top:6px"><button class="btn" id="bMatMaq" ${!cur||cur===dm?'disabled':''} title="As pranchas novas da ${mn} já vêm com este material">Tornar material padrão da máquina</button></div>`; }
+document.addEventListener('click', e=>{ if (!e.target.closest('#bMatEd')) return; const mc=maquinaAtiva(), m=matDeNome(mc, matPadraoAtivo()); if (m) machinesDialog({mc, mat:m.id}); });
 document.addEventListener('change', e=>{ if (e.target.id!=='bMat') return; S.matPadrao=e.target.value||null; persist(); arqMarca(); renderProps(); });
 document.addEventListener('click', e=>{ if (!e.target.closest('#bMatMaq') || !S.matPadrao) return; const mc=maquinaAtiva(); salvarMatPadraoMaq(mc, S.matPadrao); renderProps(); toast(`${S.matPadrao} é o material padrão das pranchas novas da ${(MACHINES[mc]||{}).name}`); });
 // janela "Material da prancha": projeto novo (com o aviso de limpar) e projeto antigo (sem material nas peças)
@@ -1961,8 +1963,8 @@ function docPanel(){
   const M=MACHINES[maquinaAtiva()]||{}, livre=!!M.propria;
   const RO=(l,v)=>`<label class="field ro" title="A prancha tem o tamanho da área de trabalho da máquina ativa"><span>${l}</span><input value="${fmt(v)}" readonly tabindex="-1"></label>`;
   return `<section><h3><b>Prancha e material</b></h3>
-    <div class="grid2">${livre?F('L','bw',S.board.w,1)+F('A','bh',S.board.h,1):RO('L',S.board.w)+RO('A',S.board.h)}${F('Esp','thick',S.thick)}${F('Kerf','kerf',S.kerf,0.01)}</div>
-    <p class="note">${livre?`A prancha é a área de trabalho da sua máquina (${esc(M.name||'')}). Ajuste aqui se precisar.`:`A prancha tem o tamanho da área de trabalho da máquina ativa (${esc(M.name||'')}). Troque a máquina na barra, ao lado de Conectar.`} Medidas em mm. Espessura e kerf (largura do feixe) são usados no modelo de caixa com encaixes.</p>
+    <div class="grid2">${livre?F('L','bw',S.board.w,1)+F('A','bh',S.board.h,1):RO('L',S.board.w)+RO('A',S.board.h)}${isPadrao(maquinaAtiva())?F('Esp','thick',S.thick)+F('Kerf','kerf',S.kerf,0.01):''}</div>
+    <p class="note">${livre?`A prancha é a área de trabalho da sua máquina (${esc(M.name||'')}). Ajuste aqui se precisar.`:`A prancha tem o tamanho da área de trabalho da máquina ativa (${esc(M.name||'')}). Troque a máquina na barra, ao lado de Conectar.`} Medidas em mm.${isPadrao(maquinaAtiva())?' Espessura e kerf (largura do feixe) são usados no modelo de caixa com encaixes.':''}</p>
     ${pranchaMatHtml()}
     ${livre?`<div class="row" style="margin-top:6px"><select class="sel" id="boardPreset"><option value="">Tamanhos comuns…</option><option>300×200</option><option>400×300</option><option>500×300</option><option>600×400</option><option>297×210 (A4)</option><option>305×305 (plotter 12")</option></select></div>`:''}
   </section>
@@ -2073,7 +2075,20 @@ function renderTemplates(){
 }
 // Cada modelo abre a janela com prévia; a lateral só lista os modelos
 $('#tpl').addEventListener('click', e=>{
-  const o=e.target.closest('[data-open]'); if(!o) return; const t=TEMPLATES.find(x=>x.id===o.dataset.open); if(t) openTplDialog(t); });
+  const o=e.target.closest('[data-open]'); if(!o) return; const t=TEMPLATES.find(x=>x.id===o.dataset.open); if(t) abrirModelo(t); });
+// Caixa com encaixes e Rosa (0.39.0, decisão do Enoque): só abrem com o material da prancha definido, e começam com a espessura
+// e o kerf desse material
+const MODELO_EK={box:['t','k'], rose:['mt','mk']};
+function abrirModelo(t){ const ek=MODELO_EK[t.id]; if (!ek) return openTplDialog(t); const mc=maquinaAtiva();
+  if (!isPadrao(mc) && !matPadraoAtivo()) return matModeloDialog(t);
+  const e=encaixeAtual(); if (TPL_LAST[t.id]) TPL_LAST[t.id]={...TPL_LAST[t.id], [ek[0]]:e.esp, [ek[1]]:e.kerf}; openTplDialog(t); }
+let MAT_MOD=null;
+function matModeloDialog(t){ const mc=maquinaAtiva(), dm=matPadraoMaq(mc); MAT_MOD=t; $('#mbox').classList.remove('wide','xwide','sc-mbox');
+  $('#mbox').innerHTML=`<h2>Defina o material da prancha</h2><p class="note" style="margin:0 0 10px">${esc(t.name)} usa a espessura e o kerf do material da prancha. Escolha o material para continuar.</p>
+   <label class="lab">Material da prancha</label><select class="sel" id="mmSel">${dueMaterials(mc).map(m=>`<option value="${esc(m.name)}" ${dm===m.name?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
+   <div class="mfoot"><button class="btn" data-mmod="cancel">Cancelar</button><button class="btn go" data-mmod="ok">Definir e abrir</button></div>`; $('#modal').hidden=false; }
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-mmod]'); if(!b) return; const t=MAT_MOD; MAT_MOD=null;
+  if (b.dataset.mmod==='ok' && t){ S.matPadrao=$('#mmSel').value||null; persist(); arqMarca(); renderProps(); return abrirModelo(t); } closeModal(); });
 /* ---------- Janela de modelo com prévia ---------- */
 // No app com contas, cada modelo é gerado no servidor: o editor manda os valores e recebe as peças prontas.
 // Sessão encerrada (a conta entrou em outro lugar): o aviso vem do conta-shim do servidor, sem sair da página,
@@ -4383,9 +4398,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.38.0';
+const TALHA_RELEASE='0.39.0';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.02-0900', TALHA_BUILD='02/12/2026 às 09:00';
+const TALHA_VERSION='2026.12.02-0944', TALHA_BUILD='02/12/2026 às 09:44';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -4566,12 +4581,22 @@ const ENC_N=11, ENC_PASSO=0.05, ENC_D0=-0.5, ENC_LING=6;
 const encDelta = i => Math.round((ENC_D0 + ENC_PASSO*i)*100)/100;   // i de 0 a 10
 function encaixes(){ try{ return JSON.parse(localStorage.getItem('talha.encaixe')||'{}'); }catch(e){ return {}; } }
 function encaixeDe(mc, mat){ const e=(encaixes()[mc]||{})[mat]; return e && e.kerf!=null ? e : null; }
-// valores para os modelos: máquina ativa e o material escolhido no Enviar; sem teste, o kerf e a espessura da Prancha
-function encaixeAtual(){ const mc=maquinaAtiva(); let mat=null; try{ mat=JSON.parse(localStorage.getItem('talha.exportPref')||'{}').mat; }catch(e){}
-  const e = mc && mat ? encaixeDe(mc, mat) : null; return e ? {kerf:e.kerf, esp:e.esp, testado:true} : {kerf:S.kerf, esp:S.thick, testado:false}; }
-function encaixeBox(mc, mat){ const e=encaixeDe(mc, mat.id);
-  return `<div class="enc-box"><div class="ex-sec" style="margin-top:0">Encaixe de ${esc(mat.name)}</div>
-    <p class="note" style="margin:4px 0 8px">${e?`Kerf <b>${fmt(e.kerf)} mm</b> · espessura <b>${fmt(e.esp)} mm</b>. Testado em ${new Date(e.em).toLocaleDateString('pt-BR')}. Os modelos com encaixe (Caixa, Rosa) começam com esses valores.`:'Ainda não testado. Os modelos com encaixe usam o kerf e a espessura da Prancha. Corte a régua de teste neste material para medir os valores reais.'}</p>
+// Espessura e kerf do material (0.39.0, decisões do Enoque): guardados em talha.encaixe (o Testar encaixe preenche, a pessoa pode
+// editar na tela do material). Sem valor guardado, a espessura sai do número antes de "mm" no nome e o kerf é 0,1.
+const espDoNome = nome => { const m=String(nome||'').match(/(\d+(?:[.,]\d+)?)\s*mm/i); return m ? +m[1].replace(',','.') : 3; };
+function espKerfDe(mc, mat){ const e=encaixeDe(mc, mat.id); return e ? {esp:e.esp!=null?e.esp:espDoNome(mat.name), kerf:e.kerf, testado:!e.manual, manual:!!e.manual, em:e.em} : {esp:espDoNome(mat.name), kerf:0.1, testado:false, manual:false}; }
+// valores para os modelos: o material da prancha na máquina ativa; na Laser padrão, os campos da Prancha
+function encaixeAtual(){ const mc=maquinaAtiva(); if (isPadrao(mc)) return {kerf:S.kerf, esp:S.thick, testado:false};
+  const n=matPadraoAtivo(), mat=n&&matDeNome(mc, n); return mat ? espKerfDe(mc, mat) : {kerf:0.1, esp:3, testado:false}; }
+document.addEventListener('change', e=>{ const k=e.target.dataset && e.target.dataset.ek; if(!k) return; const v=num(e.target.value); const {mc, mat}=CFG;
+  if (!(v>=0) || (k==='esp' && !(v>=0.3 && v<=50)) || (k==='kerf' && v>2)) return toast(k==='esp'?'Espessura entre 0,3 e 50 mm':'Kerf entre 0 e 2 mm');
+  const m=dueMaterials(mc).find(x=>x.id===mat); if(!m) return; const cur=espKerfDe(mc, m), all=encaixes(); all[mc]=all[mc]||{};
+  all[mc][mat]=Object.assign({}, all[mc][mat]||{}, {esp:cur.esp, kerf:cur.kerf, [k]:v, manual:true, em:new Date().toISOString()});
+  try{ localStorage.setItem('talha.encaixe', JSON.stringify(all)); }catch(err){} renderProps(); machinesDialog({mc, mat}); });
+function encaixeBox(mc, mat){ const e=encaixeDe(mc, mat.id), ek=espKerfDe(mc, mat);
+  return `<div class="enc-box"><div class="ex-sec" style="margin-top:0">Espessura e kerf de ${esc(mat.name)}</div>
+    <div class="grid2" style="margin:6px 0"><label class="field"><span>Esp</span><input data-ek="esp" value="${fmt(ek.esp)}" inputmode="decimal" title="Espessura do material (mm)"></label><label class="field"><span>Kerf</span><input data-ek="kerf" value="${fmt(ek.kerf)}" inputmode="decimal" title="Largura do feixe (mm)"></label></div>
+    <p class="note" style="margin:4px 0 8px">${!e?'Valores iniciais: a espessura vem do nome do material e o kerf é 0,1 mm. O Testar encaixe mede os valores reais.':e.manual?`Editado por você em ${new Date(e.em).toLocaleDateString('pt-BR')}.`:`Medido no teste de encaixe em ${new Date(e.em).toLocaleDateString('pt-BR')}.`} A Caixa com encaixes e a Rosa usam estes valores quando a prancha está neste material.</p>
     <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-cf="enc-teste">Testar encaixe</button><button class="btn" data-cf="enc-res">Informar resultado do teste de encaixe</button>${e?'<button class="btn" data-cf="enc-limpar">Limpar</button>':''}</div></div>
   <div class="enc-box"><div class="ex-sec" style="margin-top:0">Níveis de gravação</div>
     <p class="note" style="margin:4px 0 8px">Grave os 16 níveis em potências diferentes para achar a melhor potência de Gravar para ${esc(mat.name)}.</p>
@@ -4634,7 +4659,7 @@ function encaixeTesteDialog(mc, matId){ const mat=dueMaterials(mc).find(m=>m.id=
    <div class="mfoot"><button class="btn" data-enc="voltar">Voltar</button><button class="btn go" data-enc="colocar">Colocar a régua na prancha</button></div>`;
   $('#modal').hidden=false; }
 function encaixeResultadoDialog(mc, matId){ const mat=dueMaterials(mc).find(m=>m.id===matId); let pend=null; try{ pend=JSON.parse(localStorage.getItem('talha.encaixeTeste')||'null'); }catch(e){}
-  const t0 = pend && pend.mc===mc && pend.mat===matId ? pend.t : S.thick; ENCT={mc, mat:matId, L:null, E:null, t:t0};
+  const t0 = pend && pend.mc===mc && pend.mat===matId ? pend.t : espKerfDe(mc, dueMaterials(mc).find(m=>m.id===matId)||{id:matId, name:''}).esp; ENCT={mc, mat:matId, L:null, E:null, t:t0};
   $('#mbox').classList.remove('xwide','sc-mbox'); $('#mbox').classList.add('wide');
   const fila=(k,leg)=>`<div class="ex-sec">${leg}</div><div class="enc-fila">${Array.from({length:ENC_N},(_,i)=>`<button class="enc-n" data-encn="${k}:${i}">${i+1}</button>`).join('')}<button class="enc-n nenhum" data-encn="${k}:x" title="A lingueta não entrou em nenhum rasgo, ou entrou folgada em todos">nenhum</button></div>`;
   $('#mbox').innerHTML=`<h2>Resultado do teste de encaixe</h2><p class="note" style="margin-top:0">${esc(mat.name)} na ${esc(MACHINES[mc].name)}. Escolha, em cada fileira, o rasgo mais estreito em que a lingueta entrou sem forçar.</p>
