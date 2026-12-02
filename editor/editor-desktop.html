@@ -4402,9 +4402,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.39.2';
+const TALHA_RELEASE='0.39.3';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.02-1035', TALHA_BUILD='02/12/2026 às 10:35';
+const TALHA_VERSION='2026.12.02-1042', TALHA_BUILD='02/12/2026 às 10:42';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -5036,8 +5036,11 @@ $('header').onclick = $('#toolbar').onclick = async e=>{ const oa=e.target.close
   if (a==='simplificar') return simpDialog();
   if (a==='orcamento') return abrirOrcamento();
   if (a==='save'){ if (ARQ_DESK){ closeMenus(); return arqSalvar(false); } if (!String(S.name||'').trim()) saveDialog(); else saveProject(); }
-  if (a==='new'){ $('#mbox').classList.remove('wide','xwide','sc-mbox'); $('#mbox').innerHTML=`<h2>Novo projeto</h2><p class="note">Isso limpa a prancha atual. Salve antes se quiser guardar o que está nela.</p>${isPadrao(maquinaAtiva())?'':`<label class="lab">Material da prancha</label>${matPranchaSel(matPadraoMaq(maquinaAtiva()))}<p class="note" style="margin:4px 0 0">As peças novas nascem com este material. Dá para trocar depois nas propriedades da Prancha.</p>`}<div class="mfoot"><button class="btn" data-m="close">Cancelar</button><button class="btn go" data-m="newgo">Criar novo projeto</button></div>`; $('#modal').hidden=false; }
+  if (a==='new'){ // no Talha Desktop, com mudanças sem salvar, pergunta antes como no Abrir (0.39.3, pedido do Enoque)
+    if (typeof ARQ_DESK!=='undefined' && ARQ_DESK && ARQ.sujo){ arqAntes().then(ok=>{ if (ok) novoDialog(); }); return; } return novoDialog(); }
 };
+function novoDialog(){ { $('#mbox').classList.remove('wide','xwide','sc-mbox'); $('#mbox').innerHTML=`<h2>Novo projeto</h2><p class="note">Isso limpa a prancha atual. Salve antes se quiser guardar o que está nela.</p>${isPadrao(maquinaAtiva())?'':`<label class="lab">Material da prancha</label>${matPranchaSel(matPadraoMaq(maquinaAtiva()))}<p class="note" style="margin:4px 0 0">As peças novas nascem com este material. Dá para trocar depois nas propriedades da Prancha.</p>`}<div class="mfoot"><button class="btn" data-m="close">Cancelar</button><button class="btn go" data-m="newgo">Criar novo projeto</button></div>`; $('#modal').hidden=false; }
+}
 $('#projName').oninput = e=>{ S.name=e.target.value.trim().slice(0,80); tituloUI(); persist(); arqMarca(); };
 $('#projName').onchange = e=>setProjName(e.target.value);
 $('#projName').onkeydown = e=>{ if(e.key==='Enter'||e.key==='Escape'){ e.preventDefault(); e.target.blur(); } };
