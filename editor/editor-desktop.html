@@ -186,8 +186,10 @@ footer .lg i{width:14px;border-top:2px solid}
 #tdForm .td-ta{height:76px;min-height:52px;font:13px Inter,system-ui !important;width:100%;box-sizing:border-box;resize:vertical;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
 .cl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.cl-head h2{margin:0}.cl-x{border:0;background:transparent;font-size:22px;line-height:1;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:6px}.cl-x:hover{background:#f4efe7;color:var(--ink)}
 .cl-row{display:flex;align-items:center;gap:12px}.cl-row>label:first-child{font:500 13px Inter}.cl-row .field{flex:1;margin:0}#mbox:has(#clN){width:320px}
-#toast{position:fixed;top:62px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:9px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:80vw}
-#toast.show{opacity:1}
+#toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 34px 8px 14px;border-radius:9px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:min(720px,60vw);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#toast.show{opacity:1;pointer-events:auto}
+#toast .tx{position:absolute;top:3px;right:5px;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#fff;opacity:.7;font-size:16px;line-height:20px;cursor:pointer;padding:0}
+#toast .tx:hover{opacity:1;background:rgba(255,255,255,.14)}
 .mbox.wide{width:min(780px,94vw);display:flex;flex-direction:column;max-height:88vh;overflow:hidden}
 .fp-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px}
 .fp-top input{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;outline:0}
@@ -519,7 +521,7 @@ footer .lg i{width:14px;border-top:2px solid}
   <div class="lg"><span><i style="border-color:var(--cut)"></i>Cortar</span><span><i style="border-color:var(--score)"></i>Marcar</span><span><i style="border-color:var(--engrave);border-top-width:6px"></i>Gravar</span></div>
 </footer>
 <div id="modal" hidden><div class="mbox" id="mbox"></div></div>
-<div id="toast"></div>
+<div id="toast" role="status"><span class="tm"></span><button class="tx" type="button" title="Fechar" aria-label="Fechar aviso">×</button></div>
 <div id="busy"></div>
 <input type="file" id="fSvg" accept=".svg,image/svg+xml" hidden><input type="file" id="fImg" accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml" hidden>
 <input type="file" id="fProj" accept=".tlh,.json" hidden>
@@ -570,7 +572,9 @@ const fmt = n => (Math.round(n*100)/100).toString().replace('.', ',');
 const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-function toast(msg, ms=2600){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('show'), ms); }
+// avisos rápidos embaixo, no centro, acima da barra de status, com X para fechar antes do tempo (0.39.2, pedido do Enoque)
+document.addEventListener('click', e=>{ if (!e.target.closest('#toast .tx')) return; clearTimeout(toast.h); $('#toast').classList.remove('show'); });
+function toast(msg, ms=2600){ const t=$('#toast'); t.querySelector('.tm').textContent=msg; t.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('show'), ms); }
 function hint(msg){ const h=$('#hint'); if(msg){ h.textContent=msg; h.classList.add('show'); } else h.classList.remove('show'); }
 async function busy(fn){ $('#busy').classList.add('show'); await new Promise(r=>setTimeout(r,30)); try{ return await fn(); } finally { $('#busy').classList.remove('show'); } }
 
@@ -4398,9 +4402,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.39.1';
+const TALHA_RELEASE='0.39.2';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.02-1009', TALHA_BUILD='02/12/2026 às 10:09';
+const TALHA_VERSION='2026.12.02-1035', TALHA_BUILD='02/12/2026 às 10:35';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
