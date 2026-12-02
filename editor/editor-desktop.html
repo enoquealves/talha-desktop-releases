@@ -114,6 +114,9 @@ aside{width:310px;background:var(--panel);border-left:1px solid var(--line);disp
 .orow:hover{background:#f6f1ea}.orow.sel{background:#fde3d3}.orow.sel .oname{color:var(--ink);font-weight:600}
 #formaBar .fx{display:flex;align-items:center;gap:6px;margin-right:14px;font-size:12.5px;color:var(--ink)}#formaBar .fx input{width:52px;height:26px;border:1px solid var(--line);border-radius:7px;padding:0 7px;font:13px Inter;background:#fff;color:var(--ink)}
 .dica{font-size:12px;line-height:1.45;color:#5d5346;background:#f6f0e6;border:1px solid #eadfcd;border-radius:8px;padding:7px 9px;margin:0 0 10px}.dica b{color:#3a2e22;margin-right:3px}.dica.aviso{background:#fff3e6;border-color:#f2c9a0;color:#6b3d12}.dica.aviso b{color:#a34a0c}
+.omat{margin-left:2px;font:600 10.5px Inter;color:#2d5a3c;background:#e6f2ea;border:1px solid #bfdcc9;border-radius:999px;padding:1px 7px;white-space:nowrap;flex:none;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.qmat td{background:#f4efe6;font-size:12.5px;padding:7px 8px!important}.qsub td{font-weight:600;border-top:1px solid #e3dccf}.qerr{color:#c62828;font-weight:600}.qparc{display:block;color:#c62828;font-weight:600;margin-top:2px}.qmat select.sel.qlivre{display:inline-block;width:auto;min-width:160px;margin-left:4px;padding:3px 8px;height:auto}
+.aviso-mat{font-size:12.5px;line-height:1.5;color:#7a1f1f;background:#fdecec;border:1px solid #f0bcbc;border-left:3px solid #c62828;border-radius:8px;padding:8px 10px;margin:8px 0 0}.aviso-mat b{color:#8e1b1b}
 .ores{margin-left:2px;font:600 10.5px Inter;color:#7a5a2a;background:#f3ead9;border:1px solid #e3d3b5;border-radius:999px;padding:1px 7px;white-space:nowrap;flex:none}
 .orow.hid .oname,.orow.hid .osw{opacity:.42}.orow.lock .oname{font-style:italic}
 .ocaret{width:16px;flex:0 0 16px;display:flex;justify-content:center}.ocaret button{border:0;background:none;padding:2px;cursor:pointer;display:flex;color:var(--muted)}.ocaret svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.6;transition:transform .12s}.ocaret .open svg{transform:rotate(90deg)}
@@ -837,6 +840,20 @@ function modoMuda(e, final){ const k=e.target.dataset && e.target.dataset.mod; i
   if (final) go(); else MOD_T=setTimeout(go, 80); }
 document.addEventListener('input', e=>{ if(e.target.type==='range' && e.target.dataset.mod) modoMuda(e, false); });
 document.addEventListener('change', e=>modoMuda(e, true));
+// Material de cada objeto (0.35.0, decisões do Enoque): data.matNome no objeto de topo (ou num grupo acima).
+// Vale para a máquina ativa pelo nome; se ela não tiver esse material, o objeto fica como "Do envio" (a marca continua guardada).
+const topoDe = it => { while (it && it.parent && it.parent!==mainLayer) it=it.parent; return it; };
+function matNomeDe(it){ for (let p=it; p && p!==mainLayer; p=p.parent) if (p.data && p.data.matNome) return p.data.matNome; return null; }
+const matDeNome = (mc, nome) => nome ? dueMaterials(mc).find(m=>m.name===nome) || null : null;
+// material resolvido na máquina dada (ou null = Do envio)
+const matDe = (it, mc) => { const m=matDeNome(mc||maquinaAtiva(), matNomeDe(it)); return m ? m.name : null; };
+// materiais dos objetos (nomes) e quantos ficam com Do envio
+function matsDe(items, mc){ const set=new Map(); let livres=0; items.forEach(it=>{ const n=matDe(it, mc); if(n) set.set(n,(set.get(n)||0)+1); else livres++; }); return {mats:set, livres}; }
+function matCampo(items){ const mc=maquinaAtiva(); if (isPadrao(mc) || !items.length) return ''; const tops=[...new Set(items.map(topoDe))];
+  const set=new Set(tops.map(it=>matDe(it, mc)||'')); const cur = set.size===1 ? [...set][0] : 'misto';
+  return `<label class="lab" style="margin-top:10px">Material</label><select class="sel" id="matSel" title="Material em que este objeto vai ser trabalhado. Vale no Enviar, no Orçamento e no Encaixar">${cur==='misto'?'<option value="misto" selected disabled>Misturado</option>':''}<option value="" ${cur===''?'selected':''}>Do envio</option>${dueMaterials(mc).map(m=>`<option value="${esc(m.name)}" ${cur===m.name?'selected':''}>${esc(m.name)}</option>`).join('')}</select>`; }
+function marcarMaterial(items, nome){ [...new Set(items.map(topoDe))].forEach(c=>{ if(nome) c.data.matNome=nome; else delete c.data.matNome; const clr=it=>{ if(it.children) it.children.forEach(k=>{ if(k.data) delete k.data.matNome; clr(k); }); }; clr(c); }); }
+document.addEventListener('change', e=>{ if(e.target.id!=='matSel') return; if(!S.sel.length) return; marcarMaterial(S.sel, e.target.value); commit(); refresh(); });
 function resCampo(items){ const set=resDe(items); if(!set.size) return ''; const cur = set.size===1 ? [...set][0] : 'misto';
   return `<label class="lab" style="margin-top:10px">Resolução da gravação</label><select class="sel" id="resSel" title="Linhas por mm da gravação deste objeto">${cur==='misto'?'<option value="misto" selected disabled>Misturado</option>':''}<option value="0" ${cur===0?'selected':''}>Geral (Definida no envio)</option>${RES_LEVELS.map(([v,n,,lbl])=>`<option value="${v}" ${cur!=='misto'&&cur&&Math.abs(cur-v)<0.01?'selected':''}>${n} (${lbl} linhas/mm)</option>`).join('')}</select>`; }
 document.addEventListener('change', e=>{ if(e.target.id!=='resSel') return; const v=+e.target.value; const car=carregadoresGravar(S.sel); if(!car.length) return;
@@ -1826,7 +1843,7 @@ ${posHtml}  </section>
     <label class="lab">Contraste <span class="note" data-imgv="c">${aj.c||0}</span></label><input type="range" class="img-aj" data-img="c" min="-100" max="100" step="1" value="${aj.c||0}">
     <label class="check"><input type="checkbox" data-img="inv" ${aj.inv?'checked':''}> Inverter (o claro grava escuro)</label>
     <div class="row" style="margin-top:6px"><button class="btn" data-a="imgCortar" title="Tira o branco em volta do desenho. A caixa da imagem fica do tamanho do que vai ser gravado">Cortar margens</button><button class="btn" data-a="imgReset" title="Desfaz os ajustes${img.data.srcInteira?' e o corte das margens':''}">Voltar ao original</button></div>
-    ${resCampo([img])}
+    ${resCampo([img])}${matCampo([img])}
   </section>
   <section><h3>Contorno</h3>
     <div class="row"><label class="field" style="flex:1"><span>mm</span><input data-g="offsetD" value="${fmt(Math.max(0,S.offsetD))}"></label><button class="btn" data-a="imgContorno">Criar contorno</button></div>
@@ -1834,7 +1851,7 @@ ${posHtml}  </section>
   </section>`
     : `<section><h3><b>${one?kindName(one):sel.length+' objetos'}</b></h3>
     <h3 style="margin-top:12px">Propriedades laser</h3>
-    <div class="seg laser-ops">${['cut','score'].map(k=>`<button data-a="op" data-op="${k}" class="${op===k?'on':''}"><i style="background:${OPS[k].stroke}"></i>${OPS[k].label}</button>`).join('')}<span class="grav-split ${op==='engrave'?'on':''} ${misto?'off':''}" ${misto?'title="As partes gravadas estão em níveis diferentes. Entre no grupo ou desagrupe para mudar."':''}><button data-a="op" data-op="engrave" ${misto?'disabled':''} title="Gravar"><i style="background:${NIVEIS[nvSel||NIV_N].cor}"></i>Gravar</button><button class="grav-seta" data-a="nivelMenu" ${misto?'disabled':''} title="Nível de gravação" aria-label="Nível de gravação">▾</button></span></div>${resCampo(sel)}
+    <div class="seg laser-ops">${['cut','score'].map(k=>`<button data-a="op" data-op="${k}" class="${op===k?'on':''}"><i style="background:${OPS[k].stroke}"></i>${OPS[k].label}</button>`).join('')}<span class="grav-split ${op==='engrave'?'on':''} ${misto?'off':''}" ${misto?'title="As partes gravadas estão em níveis diferentes. Entre no grupo ou desagrupe para mudar."':''}><button data-a="op" data-op="engrave" ${misto?'disabled':''} title="Gravar"><i style="background:${NIVEIS[nvSel||NIV_N].cor}"></i>Gravar</button><button class="grav-seta" data-a="nivelMenu" ${misto?'disabled':''} title="Nível de gravação" aria-label="Nível de gravação">▾</button></span></div>${resCampo(sel)}${matCampo(sel)}
     </section>
   <section><h3>Posição e tamanho (mm)</h3>
 ${posHtml}  </section>`;
@@ -2208,6 +2225,7 @@ function nestDialog(){
   let o={gap:2, margin:3, rot:90, search:15, gravity:'canto', holes:true};
   const A = S.area || {x:0, y:0, w:Math.round(S.board.w/2), h:Math.round(S.board.h/2), on:false}; if (A.chapa && !chapas()[A.chapa]) A.chapa=null; try{ Object.assign(o, JSON.parse(localStorage.getItem('talha.nest')||'{}')); }catch(e){}
   const n=S.sel.filter(i=>i.parent===mainLayer).length;
+  const nMat=nestMatHtml(A);
   $('#mbox').classList.remove('xwide','sc-mbox'); $('#mbox').classList.add('wide');
   $('#mbox').innerHTML=`<h2>Encaixar peças</h2>
    <div class="ex-scope">${icon(n?IC.zoomDesign:IC.zoomBoard)}<span>${n?`Vai encaixar só <b>${n} objeto${n>1?'s':''} selecionado${n>1?'s':''}</b>. Os demais ficam onde estão <span id="nScopeRest">${A.on?'e, na área de encaixe, só os bloqueados são contornados.':'e são contornados.'}</span>`:`Vai encaixar <b>todos os ${mainLayer.children.length} objetos</b> da prancha.`}</span></div>
@@ -2215,6 +2233,7 @@ function nestDialog(){
    <label class="lab" style="margin-top:8px">Encaixar em</label>
    <div class="seg two" id="nWhere"><button data-where="board" class="${A.on?'':'on'}" ${A.on?'disabled title="Desative a área de encaixe para usar a prancha inteira"':''}>Prancha inteira</button><button data-where="area" class="${A.on?'on':''}">Área de encaixe</button></div>
    <div id="nAreaBox" ${A.on?'':'hidden'}>${areaBoxHtml(A)}</div>
+   ${nMat}
    <div class="grid2" style="margin-top:8px">
      <div><label class="lab">Espaço entre peças (mm)</label><label class="field"><input id="nGap" value="${fmt(o.gap)}"></label></div>
      <div title="Distância mínima entre as peças e a borda da prancha ou da área de encaixe"><label class="lab">Margem da borda (mm)</label><label class="field"><input id="nMargin" value="${fmt(o.margin)}"></label></div>
@@ -2233,6 +2252,16 @@ function nestDialog(){
    <div class="mfoot"><button class="btn" data-m="close">Cancelar</button><button class="btn go" data-m="nestgo">Encaixar</button></div>`;
   $('#modal').hidden=false;
 }
+// Encaixar por material (0.35.0): só as peças do material escolhido; as candidatas de outros materiais vão para o lado
+// direito da prancha, uma coluna por material. Com chapa na área de encaixe, já vem o material da chapa.
+const nestCandidatos = () => { const sel=S.sel.filter(i=>i.parent===mainLayer && i.visible && !i.data.locked); return sel.length?sel:mainLayer.children.filter(i=>i.visible && !i.data.locked); };
+function nestMatHtml(A){ const mc=maquinaAtiva(); if (isPadrao(mc)) return ''; const cand=nestCandidatos(), M=matsDe(cand, mc); if (!M.mats.size) return '';
+  const ch = A.on && A.chapa ? chapas()[A.chapa] : null; let cur = ch && M.mats.has(ch.matName) ? ch.matName : '*';
+  const op=(v,t)=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(t)}</option>`;
+  return `<label class="lab" style="margin-top:8px">Material</label><select class="sel" id="nMat" title="Encaixa só as peças deste material. As outras vão para o lado direito da prancha">${op('*', `Todos (${cand.length} objetos)`)}${[...M.mats].map(([k,q])=>op(k, `${k} (${q})`)).join('')}${M.livres?op('', `Sem material definido (${M.livres})`):''}</select>${ch&&cur!=='*'?'<p class="note" style="margin:4px 0 0">Material da chapa da área de encaixe.</p>':''}`; }
+function nestAfastar(itens, W){ const mc=maquinaAtiva(), grupos=new Map(); itens.forEach(it=>{ const k=matDe(it, mc)||''; if(!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(it); });
+  let x=W+20; [...grupos.keys()].sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b)).forEach(k=>{ let y=0, larg=0;
+    grupos.get(k).forEach(it=>{ const b=it.bounds; it.translate(new paper.Point(x-b.left, y-b.top)); y+=b.height+5; larg=Math.max(larg, b.width); }); x+=larg+15; }); }
 // área de encaixe na janela Encaixar: escolher, digitar medidas (aparece na prancha na hora)
 const readAreaFields = () => { const W=S.board.w, H=S.board.h; const w=Math.max(10, Math.min(W, num($('#aW').value)||10)), h=Math.max(10, Math.min(H, num($('#aH').value)||10));
   return {x:0, y:0, w, h, on:true}; };
@@ -2241,8 +2270,8 @@ document.addEventListener('input', e=>{ if(e.target.dataset && e.target.dataset.
 document.addEventListener('click', async e=>{ if(e.target.dataset.m!=='nestgo') return;
   const onde=($('#nWhere .on')||{}).dataset; if (onde && onde.where==='area' && !(S.area && S.area.on)) return toast('Ative a área de encaixe ou escolha Prancha inteira', 4000);
   if (S.area && S.area.on && !S.area.chapa) setArea(readAreaFields());
-  const o={gap:Math.max(0,num($('#nGap').value)), margin:Math.max(0,num($('#nMargin').value)), rot:+$('#nRot').value, search:+$('#nSearch').value, gravity:$('#nGrav').value, holes:$('#nHoles').checked, useArea:!!(S.area && S.area.on), folga: $('#chFolga') ? Math.max(0, num($('#chFolga').value)) : folgaChapa()};
-  try{ localStorage.setItem('talha.nest', JSON.stringify(o)); }catch(err){}
+  const o={gap:Math.max(0,num($('#nGap').value)), margin:Math.max(0,num($('#nMargin').value)), rot:+$('#nRot').value, search:+$('#nSearch').value, gravity:$('#nGrav').value, holes:$('#nHoles').checked, mat: $('#nMat') && $('#nMat').value!=='*' ? $('#nMat').value : null, useArea:!!(S.area && S.area.on), folga: $('#chFolga') ? Math.max(0, num($('#chFolga').value)) : folgaChapa()};
+  try{ const g=Object.assign({}, o); delete g.mat; localStorage.setItem('talha.nest', JSON.stringify(g)); }catch(err){}
   closeModal(); if(o.search>0) await runNest(o); else await busy(()=>runNest(o));
 });
 /* Encaixar · motor novo (etapa 1)
@@ -2252,9 +2281,11 @@ document.addEventListener('click', async e=>{ if(e.target.dataset.m!=='nestgo') 
    4) Com o contorno exato, a peça é empurrada para cima e para a esquerda até encostar nas vizinhas. */
 async function runNest(o){
   const C=ClipperLib, SC=1000, TOL=0.1;
-  const movers = (()=>{ const sel=S.sel.filter(i=>i.parent===mainLayer && i.visible && !i.data.locked); return sel.length?sel:mainLayer.children.filter(i=>i.visible && !i.data.locked); })();
+  let movers = nestCandidatos(); let fora=[];
+  if (o.mat!=null){ const mc=maquinaAtiva(); fora=movers.filter(it=>(matDe(it, mc)||'')!==o.mat); movers=movers.filter(it=>!fora.includes(it));
+    if (!movers.length) return toast('Nenhuma peça desse material para encaixar'); nestAfastar(fora, S.board.w); }
   // na área de encaixe, as peças paradas são de cortes anteriores e não estão nesta sobra: só as bloqueadas são contornadas
-  const fixed = mainLayer.children.filter(i=>i.visible && !movers.includes(i) && (!o.useArea || i.data.locked));
+  const fixed = mainLayer.children.filter(i=>i.visible && !movers.includes(i) && !fora.includes(i) && (!o.useArea || i.data.locked));
   const W=S.board.w, H=S.board.h;
   // as peças são engrossadas em metade do espaço (+TOL); na borda vale só a margem, então o engrossado pode passar dela
   // (antes mb era no mínimo 0 e uma peça de 65,99 mm não cabia numa sobra de 66 com espaço 2, caso do base-erro-mesa.tlh)
@@ -2710,7 +2741,7 @@ function sendBtnUI(){ const b=$('#bSend'); if(!b) return; if(!SEND_ORIG) SEND_OR
   if (exp) txt='Exportar';
   if (JOB.active){ st='trab'; txt = (JOB.fase==='enviando'||JOB.fase==='conferindo') ? `Enviando…${envPctTxt()?' '+envPctTxt():''}` : `Trabalhando… ${Math.floor(JOB.acked/Math.max(1,JOB.lines.length)*100)}%`; }
   else if (JOB.chapaAsk && JOB.chapa){ st='resp'; txt='Responder'; }
-  const eg=$('#exGo'), em=$('#exMach'); if (eg && em){ const d=isPadrao(em.value)||!USB.port; if (eg.disabled!==d){ eg.disabled=d; eg.title = isPadrao(em.value)?'Disponível para as máquinas Due':d?'Conecte a máquina para enviar':'Gera o G-code e já manda para a máquina conectada'; } }
+  const eg=$('#exGo'), em=$('#exMach'); if (eg && em){ const d=isPadrao(em.value)||!USB.port||EX_DIV; if (eg.disabled!==d){ eg.disabled=d; eg.title = isPadrao(em.value)?'Disponível para as máquinas Due':EX_DIV?'Peças de materiais diferentes':d?'Conecte a máquina para enviar':'Gera o G-code e já manda para a máquina conectada'; } }
   const k=st+'|'+txt+'|'+exp; if (b.dataset.k===k) return; b.dataset.k=k; b.disabled=false;
   b.classList.toggle('trab', st==='trab'); b.classList.toggle('resp', st==='resp');
   b.innerHTML=(st==='trab' ? '<span class="pt"></span>' : exp ? `<svg class="hico send-ico" viewBox="0 0 20 20" aria-hidden="true">${IC.exportar}</svg>` : SEND_ORIG.ico)+esc(txt);
@@ -3780,9 +3811,15 @@ function matStatus(mat, mc){ const mn=(MACHINES[mc]||{}).name; const shared = !C
    : mat.imported ? `Valores padrão da ${mn}, vindos da configuração importada.`
    : mat.builtin ? (CONTA ? `Valores do catálogo da ${esc((MACHINES[mc]||{}).catNome||mn)}.` : 'Valores de referência da tabela da Due para a Due Flow.')+(shared ? ` Por enquanto a ${mn} usa esses mesmos valores.`:'')+' A própria Due recomenda testar no seu material antes.'+(mat.id==='bambu5'?' Para bambu 5 mm a tabela indica velocidade 4 a 5.':'')
    : 'Material criado por você.'; }
+// Material vindo dos objetos (0.35.0): um material só fixa o material do envio; dois ou mais travam o envio e as exportações
+// ("Materiais diversos"); o Orçamento continua e separa por material. Os objetos com "Do envio" seguem o material do envio.
+let EX_DIV=false;
 function exportDialog(restore){
   let pref={}; try{ pref=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); }catch(e){}
-  const mc = maquinaAtiva(); if (CONTA && precisaMaquina()) return myMachinesDialog({}); const mats=dueMaterials(isPadrao(mc)?(CONTA?(DEF_DUE()||mc):'dueflow'):mc); const mat = mats.find(m=>m.id===pref.mat) || mats[0];
+  const mc = maquinaAtiva(); if (CONTA && precisaMaquina()) return myMachinesDialog({}); const mats=dueMaterials(isPadrao(mc)?(CONTA?(DEF_DUE()||mc):'dueflow'):mc); let mat = mats.find(m=>m.id===pref.mat) || mats[0];
+  const MS = isPadrao(mc) ? null : matsDe(exportItems(), mc); EX_DIV = !!MS && MS.mats.size>1;
+  const fixo = MS && MS.mats.size===1 ? mats.find(m=>m.name===[...MS.mats.keys()][0]) : null; if (fixo) mat=fixo;
+  const nomesDiv = EX_DIV ? [...MS.mats.keys()] : [];
   const g=Object.assign({passCut:1, passScore:1, res:10, single:true, rotary:false, order:'piece'}, pref.g||{});
   $('#mbox').classList.remove('wide','xwide');
   $('#mbox').innerHTML=`<h2 class="send-title"><svg class="send-ico-lg" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="1.8" width="11" height="4.6" rx="1"/><path d="M7.6 6.4h4.8l-1.5 2.8H9.1z"/><path d="M10 9.2v4.9"/><path d="M10 14.1l-3 -1.5M10 14.1l3 -1.5"/><rect x="2" y="14.6" width="16" height="3.4" rx=".8"/></svg>Enviar/Exportar</h2>
@@ -3793,9 +3830,11 @@ function exportDialog(restore){
      <div class="row"><input type="hidden" id="exMach" value="${mc}"><div class="ex-ativa" style="flex:1"><span>${esc(MACHINES[mc].name)}<small>Área ${fmt(MACHINES[mc].area[0])} × ${fmt(MACHINES[mc].area[1])} mm. Para trocar, mude a máquina ativa na barra, ao lado de Conectar.</small></span></div><button class="btn" data-m="cfgopen" id="exCfg" ${mc==='padrao'?'hidden':''} title="Configuração de máquinas: ajustar e salvar os valores de cada material, criar materiais, importar e exportar">${icon(IC.gear)}Configurar</button></div>
      <div id="exDue" ${!isPadrao(mc)?'':'hidden'}>
        <label class="lab">Material</label>
-       <select class="sel" id="exMat">${matOptions(mats, mat.id)}</select>
+       ${EX_DIV ? '<select class="sel" id="exMat" disabled><option value="">Materiais diversos</option></select>'
+         : `<select class="sel" id="exMat" ${fixo?'disabled title="Definido pelos objetos"':''}>${matOptions(mats, mat.id)}</select>${fixo?`<p class="note" id="exMatFixo" style="margin:4px 0 0">Material definido pelos objetos. Para trocar, mude o material deles no painel Propriedades.</p>`:''}`}
        <div id="exMatTbl">${matTableEx(mat, restore && restore.params && restore.matId===mat.id && restore.g && restore.g.machine===mc ? restore.params : ajusteDe(mc, mat))}</div>
-       <p class="note" id="exMatNote" style="margin:0">${matStatus(mat, mc)}</p>
+       ${EX_DIV ? `<div class="aviso-mat" id="exMatDiv"><b>A prancha tem peças de ${nomesDiv.length} materiais</b> (${nomesDiv.map(esc).join(', ')}). A máquina corta um material por vez, então o envio e as exportações ficam desligados. Selecione as peças de um material para enviar ou exportar. O Orçamento continua disponível e separa os materiais.</div>`
+         : `<p class="note" id="exMatNote" style="margin:0">${matStatus(mat, mc)}</p>`}
      </div>
      <p class="note" id="exSvgNote">${svgNote(mc)}</p>
     </div>
@@ -3814,8 +3853,10 @@ function exportDialog(restore){
        <p class="note" id="exArea">${areaNote(mc)}</p>
     </div>
    </div>
-   <div class="mfoot"><button class="btn" data-m="close">Cancelar</button><button class="btn" data-m="exquote" id="exQuote" ${isPadrao(mc)?'disabled title="Disponível para as máquinas Due"':'title="Custo e preço de venda de cada peça"'}>Orçamento</button><button class="btn" data-m="expv" id="exPv" ${mc==='padrao'?'disabled title="Disponível para as máquinas Due"':''}>Pré-visualizar</button><button class="btn" data-m="exgo" id="exSvg" title="${isPadrao(mc)?'Baixa o SVG para outros programas de corte':'Baixa o SVG com as camadas da Due, para abrir no Due Studio'}">${icon(IC.exportar)}Exportar SVG</button><button class="btn send" data-m="exsend" id="exGo" ${isPadrao(mc)?'disabled title="Disponível para as máquinas Due"':!USB.port?'disabled title="Conecte a máquina para enviar"':'title="Gera o G-code e já manda para a máquina conectada"'}>${ICO_ENVIAR}Enviar</button></div>`;
-  $('#modal').hidden=false; if(!isPadrao(mc)){ exNote(); updResTimes(); }
+   <div class="mfoot"><button class="btn" data-m="close">Cancelar</button><button class="btn" data-m="exquote" id="exQuote" ${isPadrao(mc)?'disabled title="Disponível para as máquinas Due"':'title="Custo e preço de venda de cada peça"'}>Orçamento</button><button class="btn" data-m="expv" id="exPv" ${mc==='padrao'?'disabled title="Disponível para as máquinas Due"':EX_DIV?'disabled title="Peças de materiais diferentes"':''}>Pré-visualizar</button><button class="btn" data-m="exgo" id="exSvg" ${EX_DIV?'disabled':''} title="${EX_DIV?'Peças de materiais diferentes':isPadrao(mc)?'Baixa o SVG para outros programas de corte':'Baixa o SVG com as camadas da Due, para abrir no Due Studio'}">${icon(IC.exportar)}Exportar SVG</button><button class="btn send" data-m="exsend" id="exGo" ${isPadrao(mc)?'disabled title="Disponível para as máquinas Due"':EX_DIV?'disabled title="Peças de materiais diferentes"':!USB.port?'disabled title="Conecte a máquina para enviar"':'title="Gera o G-code e já manda para a máquina conectada"'}>${ICO_ENVIAR}Enviar</button></div>`;
+  $('#modal').hidden=false;
+  if (EX_DIV){ $$('#exMatTbl input').forEach(i=>{ i.value=''; i.disabled=true; }); $$('#exMatTbl .volta').forEach(b=>b.remove()); }
+  else if(!isPadrao(mc)){ exNote(); updResTimes(); }
 }
 let RT_TIMER=0, RT_GEN=0;
 function updResTimes(){ clearTimeout(RT_TIMER); RT_TIMER=setTimeout(async ()=>{ const gen=++RT_GEN; const sel=$('#gRes'), mach=$('#exMach'); if(!sel||!mach) return; const mc=mach.value; if(isPadrao(mc)) return;
@@ -3840,7 +3881,7 @@ document.addEventListener('input', e=>{ if($('#gRes') && $('#mbox').contains(e.t
 document.addEventListener('change', e=>{ if($('#gRes') && $('#mbox').contains(e.target) && e.target.id!=='gRes') updResTimes(); });
 document.addEventListener('click', e=>{ if($('#gRes') && e.target.closest('#gOrd')) updResTimes(); });
 function exShowMat(){ const mc=$('#exMach').value; if(isPadrao(mc)) return; const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return; $('#exMatTbl').innerHTML=matTableEx(mat, ajusteDe(mc, mat)); exNote(); }
-function saveExportPref(extra){ try{ const pref=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); const o={machine:$('#exMach').value, g:readG()}; if($('#exMat')) o.mat=$('#exMat').value; localStorage.setItem('talha.exportPref', JSON.stringify(Object.assign(pref, o, extra||{}))); }catch(err){} }
+function saveExportPref(extra){ try{ const pref=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); const o={machine:$('#exMach').value, g:readG()}; if($("#exMat") && !EX_DIV) o.mat=$("#exMat").value; localStorage.setItem('talha.exportPref', JSON.stringify(Object.assign(pref, o, extra||{}))); }catch(err){} }
 function matOptions(mats, cur){ const groups={}; mats.forEach(m=>{ const g=m.builtin?m.fam:'Meus materiais'; (groups[g]=groups[g]||[]).push(m); });
   return Object.entries(groups).map(([g,list])=>`<optgroup label="${esc(g)}">${list.map(m=>`<option value="${esc(m.id)}" ${m.id===cur?'selected':''}>${esc(m.name)}</option>`).join('')}</optgroup>`).join(''); }
 const pv = (mat,op,k) => (mat.p[op] && mat.p[op][k]!=null ? mat.p[op][k] : '');
@@ -3856,6 +3897,8 @@ document.addEventListener('click', async e=>{
   if (m==='cfgopen'){ saveExportPref(); const mc=$('#exMach').value; return machinesDialog({mc: isPadrao(mc)?(CONTA?DEF_DUE():'dueflow'):mc, mat:$('#exMat').value, back:'export'}); }
   if (m==='exgo' || m==='expv' || m==='exusb' || m==='exquote' || m==='exsend'){ const mc=$('#exMach').value;
     if (isPadrao(mc)){ saveExportPref(); if (m!=='exgo') return; evento('exportou', {formato:'svg', maquina:maqNome(mc)}); closeModal(); const svg=buildSVG(); return offerDownload('talha-corte.svg', svg, svg); }
+    if (EX_DIV){ if (m!=='exquote') return; const g=readG(); g.machine=mc; saveExportPref(); LAST_EXPORT=null;
+      evento('exportou', {formato:'orcamento', maquina:maqNome(mc), material:'diversos'}); return busy(()=>quoteDialog(null, g, null)); }
     const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return;
     const params=readExParams();
     const by=collectByOp(); const missing=['cut','score','engrave'].filter(op=> (op==='score' ? (by.score.length || by.engrave.some(l=>!isClosedItem(l))) : op==='engrave' ? by.engrave.some(isClosedItem) : by.cut.length) && (params[op][0]==null || params[op][1]==null));
@@ -3941,10 +3984,68 @@ function computeQuote(Q){
   const tot={t:Q.pt.total, mat:sum(rows,'mat'), mach:sum(rows,'mach'), lab:sum(rows,'lab'), cost:sum(rows,'cost')}; tot.price=mk.mult?tot.cost*mk.mult:null;
   return {rows, groups, tot, used, usedLbl, util: used>0?paSum/used:0, mk, r, c, missing:costMissing(c, mc, Q.matId), minCharge:cv0(L.minCharge)||0, n};
 }
+// Orçamento por material (0.35.0): com objetos de dois ou mais materiais, um bloco por material (tempos com os valores
+// desse material na máquina, preço da chapa dele) e os objetos "Do envio" num bloco "Sem material definido", com escolha na hora.
+function faltaValores(params){ const by=collectByOp(); return ['cut','score','engrave'].filter(op=> (op==='score' ? (by.score.length || by.engrave.some(l=>!isClosedItem(l))) : op==='engrave' ? by.engrave.some(isClosedItem) : by.cut.length) && (params[op][0]==null || params[op][1]==null)); }
 function quoteDialog(params, g, mat){
+  const mc=g.machine, items=exportItems(), MS=matsDe(items, mc);
+  if (MS.mats.size>1 || !params){
+    const blocks=[...MS.mats.keys()].map(name=>{ const m=matDeNome(mc, name), its=items.filter(it=>matDe(it, mc)===name), b={matId:m.id, matName:m.name, items:its, g};
+      GC_ITEMS=its; try{ const p=paramsDe(mc, m); const f=faltaValores(p); if (f.length) b.erro=`sem valores para ${f.map(o=>DUE_LAYERS[o].label).join(' e ')}`; else b.pt=pieceTimes(p, g, m.name); }
+      catch(err){ b.erro=err.message; } finally{ GC_ITEMS=null; } return b; });
+    QUOTE={g, multi:true, blocks, livres:items.filter(it=>!matDe(it, mc)), matId:blocks[0]&&blocks[0].matId}; return renderQuote(); }
   let pt; try{ pt=pieceTimes(params, g, mat.name); }catch(err){ return toast('Não foi possível calcular: '+err.message, 5000); }
   QUOTE={params, g, matId:mat.id, matName:mat.name, pt}; renderQuote(); }
+const QMT = s => s<60 ? `${Math.max(1,Math.round(s))} s` : fmtT(s);
+function qGroupRow(gp, i, R){ const k=gp.rows.length, av=key=>gp.rows.reduce((a,x)=>a+(x[key]||0),0)/k, b=gp.first.b;
+  return `<tr><td><div class="qname">${unitThumb(gp.first)}<span><b>Peça ${i+1}</b><small>${fmt(b.width)} × ${fmt(b.height)} mm</small></span></div></td><td class="n">${k}</td><td class="n">${QMT(av('t'))}</td><td class="n">${money(av('mat'))}</td><td class="n">${money(av('mach'))}</td><td class="n">${money(av('lab'))}</td><td class="n"><b>${money(av('cost'))}</b></td><td class="n">${R.mk.mult?`<b>${money(av('cost')*R.mk.mult)}</b>`:'—'}</td><td class="n">${R.mk.mult?money(av('cost')*R.mk.mult*k):'—'}</td></tr>`; }
+function renderQuoteMulti(){
+  const Q=QUOTE, mc=Q.g.machine, mn=(MACHINES[mc]||{}).name, c=costStore(), mk=markupOf(c), L=c.labor;
+  const tot={t:0, mat:0, mach:0, lab:0, cost:0, n:0, used:0, pa:0}; const falta=[]; let missGeral=[]; let pecaN=0;
+  Q.blocks.forEach(b=>{ b.R=null; if (!b.pt) { falta.push('as peças de '+b.matName); return; } const R=b.R=computeQuote({g:Q.g, matId:b.matId, pt:b.pt});
+    ['t','mat','mach','lab','cost'].forEach(k=>tot[k]+=R.tot[k]); tot.n+=R.n; tot.used+=R.used; tot.pa+=R.used*R.util;
+    if (R.missing.some(x=>x.go==='mats')) falta.push('o material de '+b.matName); R.missing.filter(x=>x.go!=='mats').forEach(x=>{ if(!missGeral.some(y=>y.t===x.t)) missGeral.push(x); }); });
+  if (Q.livres.length) falta.push('as peças sem material definido');
+  tot.price = mk.mult ? tot.cost*mk.mult : null; const minC=cv0(L.minCharge)||0; const low = tot.price!=null && minC>0 && tot.price<minC;
+  const parcial = falta.length ? ` <span class="qparc">parcial, sem ${falta.map(esc).join(', ')}</span>` : '';
+  const mats=dueMaterials(mc);
+  const blocosH=Q.blocks.map(b=>{ const R=b.R; const semPreco = R && R.missing.some(x=>x.go==='mats');
+    const head=`<tr class="qmat"><td colspan="9"><b>${esc(b.matName)}</b> · ${b.items.length} objeto${b.items.length>1?'s':''}${b.erro?` · <span class="qerr">${esc(b.erro)}</span> <button class="linkbtn" data-q="cfgmat" data-mat="${esc(b.matId)}">configurar</button>`:semPreco?` · <span class="qerr">Preço da chapa não definido</span> <button class="linkbtn" data-q="mats" data-mat="${esc(b.matId)}">definir</button>`:''}</td></tr>`;
+    if (!R) return head; const rows=R.groups.map((gp,i)=>qGroupRow(gp, pecaN+i, R)).join(''); pecaN+=R.groups.length;
+    return head+rows+`<tr class="qsub"><td>Subtotal ${esc(b.matName)}</td><td class="n">${R.n}</td><td class="n">${fmtT(R.tot.t)}</td><td class="n">${money(R.tot.mat)}</td><td class="n">${money(R.tot.mach)}</td><td class="n">${money(R.tot.lab)}</td><td class="n">${money(R.tot.cost)}</td><td></td><td class="n">${R.tot.price!=null?money(R.tot.price):'—'}</td></tr>`; }).join('')
+   + (Q.livres.length ? `<tr class="qmat"><td colspan="9"><b>Sem material definido</b> · ${Q.livres.length} objeto${Q.livres.length>1?'s':''} · <span class="qerr">fora do orçamento</span> · escolha o material <select class="sel qlivre" id="qLivre"><option value="">Escolher…</option>${mats.map(m=>`<option value="${esc(m.name)}">${esc(m.name)}</option>`).join('')}</select></td></tr>` : '');
+  $('#mbox').classList.add('wide','xwide');
+  $('#mbox').innerHTML=`<h2>Orçamento</h2>
+   <p class="note" style="margin:0 0 8px">${S.sel.length?`<b>${S.sel.length} selecionado${S.sel.length>1?'s':''}</b> · `:''}${Q.blocks.length} materiais · ${esc(mn)} · ${tot.n} peça${tot.n!==1?'s':''} · tempo de máquina <b>${fmtT(tot.t)}</b></p>
+   ${missGeral.length?`<div class="qwarn">Faltam valores, que por enquanto contam como zero: ${missGeral.map(x=>`<button class="linkbtn" data-q="${x.go==='global'?'global':'costs'}">${x.t}</button>`).join(', ')}.</div>`:''}
+   ${falta.length?`<div class="aviso-mat" style="margin:0 0 8px"><b>Orçamento parcial.</b> Ficam fora do total ${falta.map(esc).join(', ')}. Resolva nos blocos marcados em vermelho.</div>`:''}
+   <div class="qsum">
+     <div><small>Custo do trabalho</small><b>${money(tot.cost)}</b><span>material ${money(tot.mat)} · máquina ${money(tot.mach)} · mão de obra ${money(tot.lab)}${parcial}</span></div>
+     <div><small>Preço de venda</small><b>${mk.mult?money(low?minC:tot.price):'—'}</b><span>${mk.mult?`mark-up ×${fmt(mk.mult.toFixed(2))} (${fmt(mk.sum)}% de impostos, taxa, custos fixos e lucro)${low?` · pedido mínimo, sem ele seria ${money(tot.price)}`:''}`:'impostos, taxa, custos fixos e lucro somam 100% ou mais'}${parcial}</span></div>
+     <div><small>Material cobrado</small><b>${fmt((tot.used/100).toFixed(0))} cm²</b><span>soma dos ${Q.blocks.length} materiais · aproveitamento ${tot.used>0?Math.round(tot.pa/tot.used*100):0}%</span></div>
+   </div>
+   <div class="row qmode"><label class="lab" style="margin:0">Material cobrado</label><div class="seg" id="qMode"><button data-qm="rect" class="${c.mode==='rect'?'on':''}" title="Cobra o retângulo que as peças de cada material ocupam na chapa">Área usada</button><button data-qm="sheet" class="${c.mode==='sheet'?'on':''}" title="Cobra a chapa inteira de cada material">Chapa inteira</button><button data-qm="parts" class="${c.mode==='parts'?'on':''}" title="Cobra só a área das peças, sem desperdício">Só as peças</button></div></div>
+   <div class="qtable"><table class="duet ro qt"><thead><tr><th>Peça</th><th class="n">Qtd</th><th class="n">Tempo</th><th class="n">Material</th><th class="n">Máquina</th><th class="n">Mão de obra</th><th class="n">Custo un.</th><th class="n">Preço un.</th><th class="n">Preço total</th></tr></thead><tbody>${blocosH}</tbody>
+   <tfoot><tr><td>Total${falta.length?' (parcial)':''}</td><td class="n">${tot.n}</td><td class="n">${fmtT(tot.t)}</td><td class="n">${money(tot.mat)}</td><td class="n">${money(tot.mach)}</td><td class="n">${money(tot.lab)}</td><td class="n">${money(tot.cost)}</td><td></td><td class="n">${tot.price!=null?money(tot.price):'—'}</td></tr></tfoot></table></div>
+   <p class="note" style="margin:6px 0 0">Cada material é calculado com os valores dele na ${esc(mn)} e com o preço da chapa dele. A preparação conta uma vez por material, porque cada um é um trabalho na máquina. O pedido mínimo vale para o total. Os tempos seguem a estimativa da Pré-visualização.</p>
+   <div class="mfoot"><button class="btn" data-q="back">Voltar</button><button class="btn" data-q="costs" title="Configurações › Máquinas › Custos">Custos da máquina</button><button class="btn" data-q="global" title="Configurações › Custos globais">Custos globais</button><button class="btn go" data-q="csv">Baixar planilha (CSV)</button></div>`;
+  Q.tot=tot; Q.falta=falta; Q.minC=minC; Q.mk=mk;
+  $('#modal').hidden=false;
+}
+function quoteCSVMulti(){ const Q=QUOTE; const n2=v=>v==null?'':v.toFixed(2).replace('.',','); const L=[['Material','Peça','Largura (mm)','Altura (mm)','Quantidade','Tempo (s)','Material (R$)','Máquina (R$)','Mão de obra (R$)','Custo unitário (R$)','Preço unitário (R$)','Preço total (R$)'].join(';')]; let pn=0;
+  Q.blocks.forEach(b=>{ const R=b.R; if(!R){ L.push([b.matName,'fora do orçamento: '+(b.erro||'')].join(';')); return; }
+    R.groups.forEach(gp=>{ pn++; const k=gp.rows.length, av=key=>gp.rows.reduce((a,x)=>a+(x[key]||0),0)/k, bb=gp.first.b; const pu=R.mk.mult?av('cost')*R.mk.mult:null;
+      L.push([b.matName, `Peça ${pn}`, n2(bb.width), n2(bb.height), k, Math.round(av('t')), n2(av('mat')), n2(av('mach')), n2(av('lab')), n2(av('cost')), n2(pu), n2(pu==null?null:pu*k)].join(';')); });
+    L.push([b.matName, R.missing.some(x=>x.go==='mats')?'Subtotal (sem o preço da chapa)':'Subtotal','','',R.n, Math.round(R.tot.t), n2(R.tot.mat), n2(R.tot.mach), n2(R.tot.lab), n2(R.tot.cost), '', n2(R.tot.price)].join(';')); });
+  if (Q.livres.length) L.push(['Sem material definido', `${Q.livres.length} objetos fora do orçamento`].join(';'));
+  const t=Q.tot; L.push(['', Q.falta.length?'Total parcial':'Total','','',t.n, Math.round(t.t), n2(t.mat), n2(t.mach), n2(t.lab), n2(t.cost), '', n2(t.price)].join(';'));
+  if (t.price!=null && Q.minC>t.price) L.push(['','Pedido mínimo','','','','','','','','','',n2(Q.minC)].join(';'));
+  L.push('', `Máquina;${(MACHINES[Q.g.machine]||{}).name}`, `Mark-up;${Q.mk.mult?Q.mk.mult.toFixed(4).replace('.',','):''}`); if (Q.falta.length) L.push(`Parcial, sem;${Q.falta.join(', ')}`);
+  const csv='\ufeff'+L.join('\r\n'); offerDownload('orcamento-talha-materiais.csv', csv, csv); }
+document.addEventListener('change', e=>{ if(e.target.id!=='qLivre' || !QUOTE || !QUOTE.multi || !e.target.value) return;
+  marcarMaterial(QUOTE.livres, e.target.value); commit(); refresh(); busy(()=>quoteDialog(null, QUOTE.g, null)); });
 function renderQuote(){
+  if (QUOTE && QUOTE.multi) return renderQuoteMulti();
   const Q=QUOTE; const R=computeQuote(Q); Q.R=R; const mn=(MACHINES[Q.g.machine]||{}).name; const c=R.c;
   const mt = s => s<60 ? `${Math.max(1,Math.round(s))} s` : fmtT(s);
   const rowsH=R.groups.map((gp,i)=>{ const k=gp.rows.length, av=key=>gp.rows.reduce((a,x)=>a+(x[key]||0),0)/k, b=gp.first.b;
@@ -3966,7 +4067,7 @@ function renderQuote(){
    <div class="mfoot"><button class="btn" data-q="back">Voltar</button><button class="btn" data-q="costs" title="Configurações › Máquinas › Custos">Custos da máquina</button><button class="btn" data-q="global" title="Configurações › Custos globais">Custos globais</button><button class="btn go" data-q="csv">Baixar planilha (CSV)</button></div>`;
   $('#modal').hidden=false;
 }
-function quoteCSV(){ const R=QUOTE.R; const n2=v=>v==null?'':v.toFixed(2).replace('.',','); const L=[['Peça','Largura (mm)','Altura (mm)','Quantidade','Tempo (s)','Material (R$)','Máquina (R$)','Mão de obra (R$)','Custo unitário (R$)','Preço unitário (R$)','Preço total (R$)'].join(';')];
+function quoteCSV(){ if (QUOTE.multi) return quoteCSVMulti(); const R=QUOTE.R; const n2=v=>v==null?'':v.toFixed(2).replace('.',','); const L=[['Peça','Largura (mm)','Altura (mm)','Quantidade','Tempo (s)','Material (R$)','Máquina (R$)','Mão de obra (R$)','Custo unitário (R$)','Preço unitário (R$)','Preço total (R$)'].join(';')];
   R.groups.forEach((gp,i)=>{ const k=gp.rows.length, av=key=>gp.rows.reduce((a,x)=>a+(x[key]||0),0)/k, b=gp.first.b; const pu=R.mk.mult?av('cost')*R.mk.mult:null;
     L.push([`Peça ${i+1}`, n2(b.width), n2(b.height), k, Math.round(av('t')), n2(av('mat')), n2(av('mach')), n2(av('lab')), n2(av('cost')), n2(pu), n2(pu==null?null:pu*k)].join(';')); });
   L.push(['Total','','',R.n, Math.round(R.tot.t), n2(R.tot.mat), n2(R.tot.mach), n2(R.tot.lab), n2(R.tot.cost), '', n2(R.tot.price)].join(';'));
@@ -3980,7 +4081,8 @@ document.addEventListener('click', e=>{
   if (a==='csv') return quoteCSV();
   if (a==='costs'){ $('#mbox').classList.remove('wide','xwide'); return machinesDialog({mc:QUOTE.g.machine, mat:QUOTE.matId, back:'quote', tab:'costs'}); }
   if (a==='global') return globalCostsDialog({back:'quote'});
-  if (a==='mats') return materialsDialog({mat:QUOTE.matId, back:'quote'});
+  if (a==='mats') return materialsDialog({mat:b.dataset.mat||QUOTE.matId, back:'quote'});
+  if (a==='cfgmat'){ $('#mbox').classList.remove('wide','xwide'); return machinesDialog({mc:QUOTE.g.machine, mat:b.dataset.mat, back:'quote'}); }
 });
 // Aba Custos da Configuração de máquinas
 const CF=(label, path, val, unit, ph, tip)=>`<div${tip?` title="${tip}"`:''}><label class="lab">${label}</label><label class="field"><input data-cost="${path}" value="${val==null||val===''?'':fmt(val)}" placeholder="${ph||''}" inputmode="decimal"><span class="unit">${unit}</span></label></div>`;
@@ -4027,9 +4129,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.34.0';
+const TALHA_RELEASE='0.35.0';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.01-2018', TALHA_BUILD='01/12/2026 às 20:18';
+const TALHA_VERSION='2026.12.01-2311', TALHA_BUILD='01/12/2026 às 23:11';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -4719,7 +4821,7 @@ function objRows(list, depth){ let h=''; for (let k=list.length-1;k>=0;k--){ con
     const hid=!it.visible, lock=!!it.data.locked, sel=S.sel.includes(it);
     h+=`<div class="orow${sel?' sel':''}${hid?' hid':''}${lock?' lock':''}" data-oid="${it.id}" style="padding-left:${6+depth*16}px">
       <span class="ocaret">${kids.length?`<button data-oc="toggle" aria-label="${open?'Recolher':'Expandir'}" class="${open?'open':''}"><svg viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3"/></svg></button>`:''}</span>
-      ${objSwatch(it)}<span class="oname" title="Clique de novo para renomear · duplo clique abre as Propriedades">${objLabel(it)}</span>${(r=>r?`<span class="ores" title="Resolução própria da gravação">${r}</span>`:'')(objRes(it))}
+      ${objSwatch(it)}<span class="oname" title="Clique de novo para renomear · duplo clique abre as Propriedades">${objLabel(it)}</span>${(r=>r?`<span class="ores" title="Resolução própria da gravação">${r}</span>`:'')(objRes(it))}${(m=>m&&it.parent===mainLayer?`<span class="omat" title="Material: ${esc(m)}">${esc(m)}</span>`:'')(matDe(it))}
       <span class="oacts"><button data-oc="vis" class="${hid?'act':''}" title="${hid?'Mostrar':'Ocultar'}" aria-label="${hid?'Mostrar':'Ocultar'}">${hid?IC_EYE_OFF:IC_EYE}</button><button data-oc="lock" class="${lock?'act':''}" title="${lock?'Desbloquear':'Bloquear'}" aria-label="${lock?'Desbloquear':'Bloquear'}">${lock?IC_LOCK:IC_UNLOCK}</button></span></div>`;
     if (kids.length && open) h+=objRows(kids, depth+1); }
   return h; }
