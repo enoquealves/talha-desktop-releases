@@ -1088,7 +1088,7 @@ function restore(j){ const no=S.tool==='node', idx=no?S.sel.map(i=>i.index):[], 
 function undo(){ if(H.i>0){ H.i--; restore(H.stack[H.i]); persist(); updUndo(); } }
 function redo(){ if(H.i<H.stack.length-1){ H.i++; restore(H.stack[H.i]); persist(); updUndo(); } }
 function updUndo(){ arqMarca(); const u=H.i<=0, r=H.i>=H.stack.length-1; ['#bUndo','#tbUndo'].forEach(q=>{ const b=$(q); if(b) b.disabled=u; }); ['#bRedo','#tbRedo'].forEach(q=>{ const b=$(q); if(b) b.disabled=r; }); }
-function projectData(){ return {app:'talha', version:1, name:S.name||'', board:S.board, thick:S.thick, kerf:S.kerf, area:S.area||null, json:mainLayer.exportJSON({asString:true})}; }
+function projectData(){ let mats=null; try{ mats=matsDoProjeto(); }catch(e){} return {app:'talha', version:1, name:S.name||'', board:S.board, thick:S.thick, kerf:S.kerf, area:S.area||null, json:mainLayer.exportJSON({asString:true}), ...(mats?{materiais:mats}:{})}; }
 /* Nome do projeto: aparece abaixo de Talha, no título da aba e no nome do arquivo .tlh */
 function setProjName(n, quiet){ S.name=String(n||'').trim().slice(0,80); const i=$('#projName'); if(i && i.value!==S.name) i.value=S.name; tituloUI(); if(!quiet) persist(); arqMarca(); }
 function tituloUI(){ document.title = (ARQ.sujo?'• ':'')+(S.name?S.name+' · ':'')+'Talha · editor de arquivos de corte'; }
@@ -1102,7 +1102,7 @@ function saveDialog(){
   $('#modal').hidden=false; const i=$('#svName'); const upd=()=>{ const keep=S.name; S.name=i.value; $('#svFile').textContent=projFile(); S.name=keep; }; i.oninput=upd; upd(); i.focus(); i.select();
   i.onkeydown=ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); $('[data-m=svgo]').click(); } }; }
 function persist(){ if (DESKTOP && DESKTOP.arquivoInicial) return; try{ localStorage.setItem('talha.v1', JSON.stringify(projectData())); }catch(e){} }
-function loadProject(d, fname){ if(!d || !d.json) throw new Error('Arquivo de projeto inválido'); setProjName(d.name || (fname||'').replace(/\.(tlh|json)$/i,'').replace(/\.talha$/i,''), true); S.board=pranchaConta()||d.board||S.board; S.thick=d.thick??S.thick; S.kerf=d.kerf??S.kerf; S.area=d.area?Object.assign({}, d.area, {x:0,y:0}):null; drawBoard(); mainLayer.removeChildren(); void setTimeout(preCarregarImagens,0), mainLayer.importJSON(d.json); S.sel=[]; H.stack=[]; H.i=-1; commit(); fitView(); refresh(); evento('projeto', {objetos:mainLayer.children.length}); }
+function loadProject(d, fname, op={}){ if(!d || !d.json) throw new Error('Arquivo de projeto inválido'); setProjName(d.name || (fname||'').replace(/\.(tlh|json)$/i,'').replace(/\.talha$/i,''), true); S.board=pranchaConta()||d.board||S.board; S.thick=d.thick??S.thick; S.kerf=d.kerf??S.kerf; S.area=d.area?Object.assign({}, d.area, {x:0,y:0}):null; drawBoard(); mainLayer.removeChildren(); void setTimeout(preCarregarImagens,0), mainLayer.importJSON(d.json); S.sel=[]; H.stack=[]; H.i=-1; commit(); fitView(); refresh(); evento('projeto', {objetos:mainLayer.children.length}); if (d.materiais && !op.semMateriais) setTimeout(()=>{ try{ matsAoAbrir(d.materiais); }catch(e){ console.warn(e); } }, 50); }
 
 /* ---------- Seleção ---------- */
 function selBounds(){ if(!S.sel.length) return null; let b=S.sel[0].bounds; S.sel.slice(1).forEach(i=>{ b=b.unite(i.bounds); }); return b; }
@@ -4084,6 +4084,47 @@ function renderQuote(){
    <div class="mfoot"><button class="btn" data-q="back">Voltar</button><button class="btn" data-q="costs" title="Configurações › Máquinas › Custos">Custos da máquina</button><button class="btn" data-q="global" title="Configurações › Custos globais">Custos globais</button><span class="qdl"><button class="btn go" data-q="xlsx" title="Planilha do Excel formatada, com as abas Resumo e Custos">Baixar planilha (Excel)</button><button class="btn go qdl-car" data-q="dlmenu" title="Outros formatos" aria-label="Outros formatos">▾</button></span></div>`;
   $('#modal').hidden=false;
 }
+/* ---------- Materiais no arquivo do projeto ---------- */
+// 0.37.0, decisões do Enoque: o .tlh leva, para cada material marcado nas peças, o padrão do usuário (sem os ajustes do Enviar)
+// e o custo da chapa. Ao abrir: material que a pessoa já tem fica com os valores dela; o que falta pede para importar (vira
+// material próprio dela); custo da chapa só entra onde ela não tem preço. Máquina: a mesma do arquivo, se a pessoa tiver;
+// senão, a ativa, com aviso de que os valores vieram de outra máquina.
+const modeloMaq = k => (MACHINES[k]||{}).chave || k;
+function matsDoProjeto(){ const mc=maquinaAtiva(); if (isPadrao(mc)) return null; const nomes=new Set();
+  const anda=it=>{ if (it.data && it.data.matNome) nomes.add(it.data.matNome); (it.children||[]).forEach(anda); }; mainLayer.children.forEach(anda);
+  if (!nomes.size) return null; const mats=dueMaterials(mc), c=costStore(), M=MACHINES[mc]||{};
+  const lista=[...nomes].map(n=>{ const m=mats.find(x=>x.name===n); if(!m) return null; const s=c.sheets[m.id];
+    return {nome:n, p:m.p, chapa: s && cv0(s.price) ? {w:s.w, h:s.h, price:s.price} : null}; }).filter(Boolean);
+  return lista.length ? {maquina:{modelo:modeloMaq(mc), nome:M.catNome||M.name||mc}, lista} : null; }
+function matsAlvo(info){ const ativa=maquinaAtiva(), mod=info.maquina&&info.maquina.modelo;
+  if (!isPadrao(ativa) && modeloMaq(ativa)===mod) return {alvo:ativa, outra:false};
+  const k=Object.keys(MACHINES).find(k=>!isPadrao(k) && modeloMaq(k)===mod); if (k) return {alvo:k, outra:false};
+  return {alvo:ativa, outra:true}; }
+function matsCustos(info, alvo){ const c=costStore(), ms=dueMaterials(alvo), vieram=[];
+  info.lista.forEach(x=>{ if (!x.chapa) return; const m=ms.find(m=>m.name===x.nome); if (!m) return; const s=c.sheets[m.id]; if (s && cv0(s.price)) return;
+    c.sheets[m.id]=Object.assign({}, s||{}, x.chapa); vieram.push(x.nome); });
+  if (vieram.length){ saveCosts(c); toast(`Custo da chapa de ${vieram.join(', ')} veio do arquivo`, 5000); } }
+let MATS_IMP=null;
+function matsAoAbrir(info){ if (!info || !Array.isArray(info.lista) || !info.lista.length) return; const {alvo, outra}=matsAlvo(info); if (isPadrao(alvo)) return;
+  matsCustos(info, alvo); const mats=dueMaterials(alvo); const faltam=info.lista.filter(x=>x && x.nome && !mats.some(m=>m.name===x.nome)); if (!faltam.length) return;
+  MATS_IMP={info, alvo, outra, faltam}; const pv=a=>a&&a[0]!=null&&a[1]!=null?`${fmt(a[0])}% · ${fmt(a[1])}`:'—';
+  $('#mbox').classList.remove('xwide','sc-mbox'); $('#mbox').classList.add('wide');
+  $('#mbox').innerHTML=`<h2>Materiais que não estão cadastrados</h2>
+   <p class="note" style="margin:0 0 10px">Este projeto usa ${faltam.length>1?`${faltam.length} materiais que você ainda não tem`:'um material que você ainda não tem'}${outra?`. Os valores vieram da ${esc(info.maquina.nome||'outra máquina')} e podem precisar de ajuste na ${esc((MACHINES[alvo]||{}).name||'')}`:''}.</p>
+   <div class="qtable"><table class="duet ro"><thead><tr><th>Material</th><th class="n">Cortar</th><th class="n">Marcar</th><th class="n">Gravar</th><th class="n">Chapa</th></tr></thead><tbody>
+   ${faltam.map(x=>`<tr><td><b>${esc(x.nome)}</b></td><td class="n">${pv(x.p&&x.p.cut)}</td><td class="n">${pv(x.p&&x.p.score)}</td><td class="n">${pv(x.p&&x.p.engrave)}</td><td class="n">${x.chapa?`${fmt(x.chapa.w)} × ${fmt(x.chapa.h)} mm · ${money(cv0(x.chapa.price))}`:'—'}</td></tr>`).join('')}</tbody></table></div>
+   <p class="note" style="margin:8px 0 0">Importar cria ${faltam.length>1?'esses materiais':'esse material'} entre os seus materiais, e você pode mudar os valores depois em Configurações › Máquinas. Sem importar, as peças ${faltam.length>1?'desses materiais':'desse material'} ficam como "Do envio".</p>
+   <div class="mfoot"><button class="btn" data-mi="nao">Agora não</button><button class="btn go" data-mi="imp">Importar</button></div>`;
+  $('#modal').hidden=false; }
+function matsImportar(){ const I=MATS_IMP; if (!I) return; let mine=[]; try{ mine=JSON.parse(localStorage.getItem('talha.dueMaterials')||'[]'); }catch(e){}
+  const usados=new Set([...dueMaterials(I.alvo).map(m=>m.id), ...mine.map(m=>m.id)]);
+  I.faltam.forEach(x=>{ let id='m-'+(slug(x.nome)||'material'); while(usados.has(id)) id+='-2'; usados.add(id);
+    const p={}; ['cut','score','engrave'].forEach(o=>{ const a=x.p&&x.p[o]; p[o]=Array.isArray(a)?[a[0]??null, a[1]??null]:[null,null]; }); mine.push({id, name:x.nome, p}); });
+  try{ localStorage.setItem('talha.dueMaterials', JSON.stringify(mine)); }catch(e){}
+  matsCustos(I.info, I.alvo); MATS_IMP=null; closeModal(); refresh();
+  toast(I.faltam.length>1?`${I.faltam.length} materiais importados`:`Material “${I.faltam[0].nome}” importado`); }
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-mi]'); if(!b) return; if (b.dataset.mi==='imp') return matsImportar(); MATS_IMP=null; closeModal(); });
+
 /* ---------- Planilha do Excel (.xlsx) do orçamento ---------- */
 // 0.36.0, decisões do Enoque: botão dividido no Orçamento (clique baixa o .xlsx, a seta oferece também o CSV), duas abas
 // (Resumo para o cliente e Custos com o detalhe), totais e subtotais em fórmula, sem miniaturas. O .xlsx é montado aqui
@@ -4280,9 +4321,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.36.2';
+const TALHA_RELEASE='0.37.0';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.02-0007', TALHA_BUILD='02/12/2026 às 00:07';
+const TALHA_VERSION='2026.12.02-0721', TALHA_BUILD='02/12/2026 às 07:21';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -5101,7 +5142,7 @@ async function arqRecentesMenu(rect){ $('.cxm')?.remove(); const l=await DESKTOP
 async function arqIniciar(comArquivo, recarga){
   DESKTOP.arquivos.aoPedirSalvarEFechar(async ()=>{ if (await arqSalvar(false)) DESKTOP.arquivos.fechar(); });
   if (recarga){ const t=await DESKTOP.atualiza.recuperar().catch(()=>null); if (t) try{   // projeto, arquivo e mudanças sem salvar voltam como estavam
-    const g=JSON.parse(t); loadProject(g.p, (g.arq&&g.arq.nome)||''); ARQ.caminho=(g.arq&&g.arq.caminho)||null; ARQ.nome=(g.arq&&g.arq.nome)||'';
+    const g=JSON.parse(t); loadProject(g.p, (g.arq&&g.arq.nome)||'', {semMateriais:true}); ARQ.caminho=(g.arq&&g.arq.caminho)||null; ARQ.nome=(g.arq&&g.arq.nome)||'';
     if (!DESKTOP.arquivoInicial) persist(); if (g.sujo){ ARQ.base='\u0000'; arqMarca(); } else arqBase();
     toast('Editor atualizado para a versão '+TALHA_RELEASE, 5000); return; }catch(err){ toast('Não consegui reabrir o projeto depois de recarregar: '+err.message, 7000); } }
   if (comArquivo){ const r=await DESKTOP.arquivos.inicial().catch(err=>({erro:err.message})); if (r) { arqCarregar(r); return; } }
