@@ -4058,7 +4058,7 @@ function quoteCSVMulti(){ const Q=QUOTE; const n2=v=>v==null?'':v.toFixed(2).rep
   const t=Q.tot; L.push(['', Q.falta.length?'Total parcial':'Total','','',t.n, Math.round(t.t), n2(t.mat), n2(t.mach), n2(t.lab), n2(t.cost), '', n2(t.price)].join(';'));
   if (t.price!=null && Q.minC>t.price) L.push(['','Pedido mínimo','','','','','','','','','',n2(Q.minC)].join(';'));
   L.push('', `Máquina;${(MACHINES[Q.g.machine]||{}).name}`, `Mark-up;${Q.mk.mult?Q.mk.mult.toFixed(4).replace('.',','):''}`); if (Q.falta.length) L.push(`Parcial, sem;${Q.falta.join(', ')}`);
-  const csv='\ufeff'+L.join('\r\n'); offerDownload('orcamento-talha-materiais.csv', csv, csv); }
+  const csv='\ufeff'+L.join('\r\n'); offerDownload(nomeOrcamento('csv'), csv, csv); }
 document.addEventListener('change', e=>{ if(e.target.id!=='qLivre' || !QUOTE || !QUOTE.multi || !e.target.value) return;
   marcarMaterial(QUOTE.livres, e.target.value); commit(); refresh(); const dir=QUOTE.direto; busy(()=>{ quoteDialog(null, QUOTE.g, null); if(QUOTE) QUOTE.direto=dir; }); });
 function renderQuote(){
@@ -4163,6 +4163,10 @@ function quoteDados(){ const Q=QUOTE; let pn=0;
     return {nome:`Peça ${pn}`, w:b.width, h:b.height, k, t:av('t'), mat:av('mat'), mach:av('mach'), lab:av('lab'), cost:av('cost'), pu:R.mk.mult?av('cost')*R.mk.mult:null}; });
   if (!Q.multi){ const R=Q.R; return {blocos:[{nome:Q.matName, R, grupos:grupos(R), semPreco:R.missing.some(x=>x.go==='mats')}], livres:0, falta:[], mk:R.mk, minC:R.minCharge, tot:R.tot, n:R.n, usado:R.usedLbl, util:R.util}; }
   return {blocos:Q.blocks.map(b=>({nome:b.matName, R:b.R, erro:b.erro, grupos:b.R?grupos(b.R):[], semPreco:!!(b.R&&b.R.missing.some(x=>x.go==='mats'))})), livres:Q.livres.length, falta:Q.falta, mk:Q.mk, minC:Q.minC, tot:Q.tot, n:Q.tot.n, usado:null, util:Q.tot.used>0?Q.tot.pa/Q.tot.used:0}; }
+// nome do arquivo do orçamento pelo nome do projeto (0.36.2, decisões do Enoque): acentos e sublinhado mantidos, minúsculas,
+// espaços viram hífen, caracteres que os sistemas não aceitam saem; sem nome, "orçamento"
+function nomeOrcamento(ext){ const n=String(S.name||'').normalize('NFC').toLowerCase().replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').trim().replace(/\s+/g,'-').replace(/-+/g,'-').replace(/^[-.]+|[-.]+$/g,'');
+  return `orçamento${n?'-'+n:''}.${ext}`; }
 function quoteXLSX(){ const D=quoteDados(), Q=QUOTE, mc=Q.g.machine, maq=(MACHINES[mc]||{}).name||'', c=costStore(); const multi=D.blocos.length>1 || !!Q.multi;
   const proj=S.name||'Projeto sem nome', hoje=new Date().toLocaleDateString('pt-BR'), DIA=86400;
   const T=(v,s)=>({v, s}), N=(v,s)=>({v, s}), F=(f,v,s)=>({f, v, s});
@@ -4205,7 +4209,7 @@ function quoteXLSX(){ const D=quoteDados(), Q=QUOTE, mc=Q.g.machine, maq=(MACHIN
     if (fMin>1) R2.push([T(`O total ficou abaixo do pedido mínimo. Na aba Resumo, os preços das peças foram aumentados na mesma proporção (×${fMin.toFixed(2).replace('.',',')}) para somar o mínimo.`,13)]); }
   R2.push([], [T('Máquina por hora de trabalho mais tubo por hora de laser ligado. O material é dividido entre as peças pela área de cada uma. A preparação é dividida entre as peças de cada material.',14)]);
   const blob=xlsxArquivo([{nome:'Resumo', xml:xlsxAba(R1, [16,24,13,12,8,16,26], cab1)}, {nome:'Custos', xml:xlsxAba(R2, [22,12,13,12,8,11,14,14,15,14,14,26], cab2)}]);
-  const nomeArq = `orcamento-talha-${slug(multi?'materiais':(Q.matName||'orcamento'))}.xlsx`;
+  const nomeArq = nomeOrcamento('xlsx');
   evento('exportou', {formato:'orcamento-xlsx', maquina:maqNome(mc)}); offerDownload(nomeArq, blob); }
 function quoteDlMenu(el){ const old=$('.cxm.qdlm'); if(old){ old.remove(); return; } const c=el.closest('.qdl').getBoundingClientRect();
   const d=document.createElement('div'); d.className='cxm qdlm'; d.setAttribute('role','menu'); d.style.left=(c.right-250)+'px'; d.style.top=(c.top-6)+'px'; d.style.transform='translateY(-100%)'; d.style.width='250px';
@@ -4218,7 +4222,7 @@ function quoteCSV(){ if (QUOTE.multi) return quoteCSVMulti(); const R=QUOTE.R; c
   L.push(['Total','','',R.n, Math.round(R.tot.t), n2(R.tot.mat), n2(R.tot.mach), n2(R.tot.lab), n2(R.tot.cost), '', n2(R.tot.price)].join(';'));
   if (R.tot.price!=null && R.minCharge>R.tot.price) L.push(['Pedido mínimo','','','','','','','','','',n2(R.minCharge)].join(';'));
   L.push('', `Material;${QUOTE.matName}`, `Máquina;${(MACHINES[QUOTE.g.machine]||{}).name}`, `Material cobrado;${R.usedLbl}`, `Aproveitamento;${Math.round(R.util*100)}%`, `Mark-up;${R.mk.mult?R.mk.mult.toFixed(4).replace('.',','):''}`);
-  const csv='﻿'+L.join('\r\n'); offerDownload(`orcamento-talha-${slug(QUOTE.matName)}.csv`, csv, csv); }
+  const csv='﻿'+L.join('\r\n'); offerDownload(nomeOrcamento('csv'), csv, csv); }
 document.addEventListener('click', e=>{
   const qm=e.target.closest('[data-qm]'); if(qm && QUOTE && $('#qMode')){ const c=costStore(); c.mode=qm.dataset.qm; saveCosts(c); return renderQuote(); }
   const b=e.target.closest('[data-q]'); if(!b || !QUOTE) return; const a=b.dataset.q;
@@ -4276,9 +4280,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.36.1';
+const TALHA_RELEASE='0.36.2';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.01-2358', TALHA_BUILD='01/12/2026 às 23:58';
+const TALHA_VERSION='2026.12.02-0007', TALHA_BUILD='02/12/2026 às 00:07';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
