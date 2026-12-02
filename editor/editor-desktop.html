@@ -115,6 +115,7 @@ aside{width:310px;background:var(--panel);border-left:1px solid var(--line);disp
 #formaBar .fx{display:flex;align-items:center;gap:6px;margin-right:14px;font-size:12.5px;color:var(--ink)}#formaBar .fx input{width:52px;height:26px;border:1px solid var(--line);border-radius:7px;padding:0 7px;font:13px Inter;background:#fff;color:var(--ink)}
 .dica{font-size:12px;line-height:1.45;color:#5d5346;background:#f6f0e6;border:1px solid #eadfcd;border-radius:8px;padding:7px 9px;margin:0 0 10px}.dica b{color:#3a2e22;margin-right:3px}.dica.aviso{background:#fff3e6;border-color:#f2c9a0;color:#6b3d12}.dica.aviso b{color:#a34a0c}
 .omat{margin-left:2px;font:600 10.5px Inter;color:#2d5a3c;background:#e6f2ea;border:1px solid #bfdcc9;border-radius:999px;padding:1px 7px;white-space:nowrap;flex:none;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.qdl{display:inline-flex}.qdl .btn{margin:0}.qdl .btn:first-child{border-top-right-radius:0;border-bottom-right-radius:0}.qdl .qdl-car{border-top-left-radius:0;border-bottom-left-radius:0;border-left:1px solid rgba(255,255,255,.25);padding:0 9px}
 .qmat td{background:#f4efe6;font-size:12.5px;padding:7px 8px!important}.qsub td{font-weight:600;border-top:1px solid #e3dccf}.qerr{color:#c62828;font-weight:600}.qparc{display:block;color:#c62828;font-weight:600;margin-top:2px}.qmat select.sel.qlivre{display:inline-block;width:auto;min-width:160px;margin-left:4px;padding:3px 8px;height:auto}
 .aviso-mat{font-size:12.5px;line-height:1.5;color:#7a1f1f;background:#fdecec;border:1px solid #f0bcbc;border-left:3px solid #c62828;border-radius:8px;padding:8px 10px;margin:8px 0 0}.aviso-mat b{color:#8e1b1b}
 .ores{margin-left:2px;font:600 10.5px Inter;color:#7a5a2a;background:#f3ead9;border:1px solid #e3d3b5;border-radius:999px;padding:1px 7px;white-space:nowrap;flex:none}
@@ -474,6 +475,8 @@ footer .lg i{width:14px;border-top:2px solid}
   <button class="tbtn" data-h="new" title="Novo projeto" aria-label="Novo"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 2.5h6l3.5 3.5v10a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 16V4a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M11.5 2.5V6h3.5"/><path d="M10 9v5M7.5 11.5h5"/></svg></button>
   <button class="tbtn" data-h="openTlh" title="Abrir projeto Talha (Ctrl+O)" aria-label="Abrir"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 15.5V5a1.5 1.5 0 0 1 1.5-1.5h3.2l1.6 1.8h5.7a1.5 1.5 0 0 1 1.5 1.5v1.4"/><path d="M2.5 15.5l2.2-6.2a1.5 1.5 0 0 1 1.4-1h10.6a1 1 0 0 1 .9 1.3l-2 5.6a1.5 1.5 0 0 1-1.4.8z"/></svg></button>
   <button class="tbtn" data-h="save" title="Salvar projeto (Ctrl+S)" aria-label="Salvar"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h9.5L17 6.5V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M6.5 3v4h6V3"/><rect x="6" y="11" width="8" height="6" rx=".6"/></svg></button>
+  <span class="tsep"></span>
+  <button class="tbtn" data-h="orcamento" id="tbOrc" title="Orçamento" aria-label="Orçamento"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2.5" width="12" height="15" rx="1.6"/><rect x="6.5" y="5" width="7" height="3" rx=".5"/><path d="M7 11h.01M10 11h.01M13 11h.01M7 14h.01M10 14h.01M13 14h.01" stroke-width="2.2"/></svg></button>
   <span class="tsep"></span>
   <button class="tbtn" data-h="undo" id="tbUndo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5.5 4 9l3.5 3.5"/><path d="M4.5 9H12a4 4 0 0 1 0 8H9"/></svg></button>
   <button class="tbtn" data-h="redo" id="tbRedo" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 5.5 16 9l-3.5 3.5"/><path d="M15.5 9H8a4 4 0 0 0 0 8h3"/></svg></button>
@@ -2735,7 +2738,8 @@ window.addEventListener('beforeunload', e=>{ if(JOB.active){ e.preventDefault();
    Com trabalho em andamento (USB ou Wi-Fi) vira "Trabalhando… N%" (verde escuro, ponto pulsando; "Enviando…" enquanto grava no cartão);
    na pergunta da chapa vira "Responder" (âmbar). Clicar abre a Pré-visualização do trabalho que está rodando (JOB.pv), não do desenho atual. */
 let SEND_ORIG=null;
-function sendBtnUI(){ const b=$('#bSend'); if(!b) return; if(!SEND_ORIG) SEND_ORIG={ico:(b.querySelector('svg')||{}).outerHTML||'', title:b.title};
+function sendBtnUI(){ const to=$('#tbOrc'); if (to){ const d=isPadrao(maquinaAtiva()); if (to.disabled!==d){ to.disabled=d; to.title=d?'Orçamento · disponível para as máquinas Due':'Orçamento'; } }
+  const b=$('#bSend'); if(!b) return; if(!SEND_ORIG) SEND_ORIG={ico:(b.querySelector('svg')||{}).outerHTML||'', title:b.title};
   let st='', txt='Enviar';
   const exp = !USB.port && !trabalhoEmCurso();   // desconectado, o botão vira Exportar e abre a janela Enviar/Exportar (0.26.0)
   if (exp) txt='Exportar';
@@ -3987,6 +3991,19 @@ function computeQuote(Q){
 // Orçamento por material (0.35.0): com objetos de dois ou mais materiais, um bloco por material (tempos com os valores
 // desse material na máquina, preço da chapa dele) e os objetos "Do envio" num bloco "Sem material definido", com escolha na hora.
 function faltaValores(params){ const by=collectByOp(); return ['cut','score','engrave'].filter(op=> (op==='score' ? (by.score.length || by.engrave.some(l=>!isClosedItem(l))) : op==='engrave' ? by.engrave.some(isClosedItem) : by.cut.length) && (params[op][0]==null || params[op][1]==null)); }
+// Orçamento direto da barra (0.36.0, decisões do Enoque): máquina ativa e material dos objetos; sem material definido,
+// o último escolhido no Enviar. Desligado na Laser padrão. O Voltar fecha a janela.
+function abrirOrcamento(){ const mc=maquinaAtiva(); if (isPadrao(mc)) return toast('O Orçamento está disponível para as máquinas Due');
+  if (CONTA && precisaMaquina()) return myMachinesDialog({}); if (!exportItems().length) return toast('A prancha está vazia');
+  let pref={}; try{ pref=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); }catch(e){}
+  let g=Object.assign({passCut:1, passScore:1, res:10, rotary:false, order:'piece', overscan:'auto'}, pref.g||{}, {machine:mc}); g=gComChapa(g);
+  const MS=matsDe(exportItems(), mc), mats=dueMaterials(mc);
+  if (MS.mats.size>1){ LAST_EXPORT=null; evento('exportou', {formato:'orcamento', maquina:maqNome(mc), material:'diversos'}); return busy(()=>{ quoteDialog(null, g, null); if(QUOTE) QUOTE.direto=true; }); }
+  const mat = (MS.mats.size===1 && mats.find(m=>m.name===[...MS.mats.keys()][0])) || mats.find(m=>m.id===pref.mat) || mats[0]; if (!mat) return;
+  const params=paramsDe(mc, mat); const f=faltaValores(params);
+  if (f.length) return toast(`“${mat.name}” não tem valores para ${f.map(o=>DUE_LAYERS[o].label).join(' e ')}. Preencha em Configurações › Máquinas.`, 5000);
+  LAST_EXPORT=null; evento('exportou', {formato:'orcamento', maquina:maqNome(mc), material:mat.name});
+  busy(()=>{ quoteDialog(params, g, mat); if(QUOTE) QUOTE.direto=true; }); }
 function quoteDialog(params, g, mat){
   const mc=g.machine, items=exportItems(), MS=matsDe(items, mc);
   if (MS.mats.size>1 || !params){
@@ -4028,7 +4045,7 @@ function renderQuoteMulti(){
    <div class="qtable"><table class="duet ro qt"><thead><tr><th>Peça</th><th class="n">Qtd</th><th class="n">Tempo</th><th class="n">Material</th><th class="n">Máquina</th><th class="n">Mão de obra</th><th class="n">Custo un.</th><th class="n">Preço un.</th><th class="n">Preço total</th></tr></thead><tbody>${blocosH}</tbody>
    <tfoot><tr><td>Total${falta.length?' (parcial)':''}</td><td class="n">${tot.n}</td><td class="n">${fmtT(tot.t)}</td><td class="n">${money(tot.mat)}</td><td class="n">${money(tot.mach)}</td><td class="n">${money(tot.lab)}</td><td class="n">${money(tot.cost)}</td><td></td><td class="n">${tot.price!=null?money(tot.price):'—'}</td></tr></tfoot></table></div>
    <p class="note" style="margin:6px 0 0">Cada material é calculado com os valores dele na ${esc(mn)} e com o preço da chapa dele. A preparação conta uma vez por material, porque cada um é um trabalho na máquina. O pedido mínimo vale para o total. Os tempos seguem a estimativa da Pré-visualização.</p>
-   <div class="mfoot"><button class="btn" data-q="back">Voltar</button><button class="btn" data-q="costs" title="Configurações › Máquinas › Custos">Custos da máquina</button><button class="btn" data-q="global" title="Configurações › Custos globais">Custos globais</button><button class="btn go" data-q="csv">Baixar planilha (CSV)</button></div>`;
+   <div class="mfoot"><button class="btn" data-q="back">Voltar</button><button class="btn" data-q="costs" title="Configurações › Máquinas › Custos">Custos da máquina</button><button class="btn" data-q="global" title="Configurações › Custos globais">Custos globais</button><span class="qdl"><button class="btn go" data-q="xlsx" title="Planilha do Excel formatada, com as abas Resumo e Custos">Baixar planilha (Excel)</button><button class="btn go qdl-car" data-q="dlmenu" title="Outros formatos" aria-label="Outros formatos">▾</button></span></div>`;
   Q.tot=tot; Q.falta=falta; Q.minC=minC; Q.mk=mk;
   $('#modal').hidden=false;
 }
@@ -4043,7 +4060,7 @@ function quoteCSVMulti(){ const Q=QUOTE; const n2=v=>v==null?'':v.toFixed(2).rep
   L.push('', `Máquina;${(MACHINES[Q.g.machine]||{}).name}`, `Mark-up;${Q.mk.mult?Q.mk.mult.toFixed(4).replace('.',','):''}`); if (Q.falta.length) L.push(`Parcial, sem;${Q.falta.join(', ')}`);
   const csv='\ufeff'+L.join('\r\n'); offerDownload('orcamento-talha-materiais.csv', csv, csv); }
 document.addEventListener('change', e=>{ if(e.target.id!=='qLivre' || !QUOTE || !QUOTE.multi || !e.target.value) return;
-  marcarMaterial(QUOTE.livres, e.target.value); commit(); refresh(); busy(()=>quoteDialog(null, QUOTE.g, null)); });
+  marcarMaterial(QUOTE.livres, e.target.value); commit(); refresh(); const dir=QUOTE.direto; busy(()=>{ quoteDialog(null, QUOTE.g, null); if(QUOTE) QUOTE.direto=dir; }); });
 function renderQuote(){
   if (QUOTE && QUOTE.multi) return renderQuoteMulti();
   const Q=QUOTE; const R=computeQuote(Q); Q.R=R; const mn=(MACHINES[Q.g.machine]||{}).name; const c=R.c;
@@ -4064,9 +4081,132 @@ function renderQuote(){
    <div class="qtable"><table class="duet ro qt"><thead><tr><th>Peça</th><th class="n">Qtd</th><th class="n">Tempo</th><th class="n">Material</th><th class="n">Máquina</th><th class="n">Mão de obra</th><th class="n">Custo un.</th><th class="n">Preço un.</th><th class="n">Preço total</th></tr></thead><tbody>${rowsH}</tbody>
    <tfoot><tr><td>Total</td><td class="n">${R.n}</td><td class="n">${fmtT(R.tot.t)}</td><td class="n">${money(R.tot.mat)}</td><td class="n">${money(R.tot.mach)}</td><td class="n">${money(R.tot.lab)}</td><td class="n">${money(R.tot.cost)}</td><td></td><td class="n">${R.tot.price!=null?money(R.tot.price):'—'}</td></tr></tfoot></table></div>
    <p class="note" style="margin:6px 0 0">Máquina: ${money(R.r.base)} por hora de trabalho (depreciação ${money(R.r.dep)}, energia ${money(R.r.energy)}, manutenção ${money(R.r.maint)}) + tubo ${money(R.r.tube)} por hora de laser ligado. O material é dividido entre as peças pela área de cada uma${(cv0(c.labor.lossPct)||0)?`, com ${fmt(c.labor.lossPct)}% de perda`:''}. A preparação é dividida igualmente entre as peças. Os tempos seguem a estimativa da Pré-visualização.</p>
-   <div class="mfoot"><button class="btn" data-q="back">Voltar</button><button class="btn" data-q="costs" title="Configurações › Máquinas › Custos">Custos da máquina</button><button class="btn" data-q="global" title="Configurações › Custos globais">Custos globais</button><button class="btn go" data-q="csv">Baixar planilha (CSV)</button></div>`;
+   <div class="mfoot"><button class="btn" data-q="back">Voltar</button><button class="btn" data-q="costs" title="Configurações › Máquinas › Custos">Custos da máquina</button><button class="btn" data-q="global" title="Configurações › Custos globais">Custos globais</button><span class="qdl"><button class="btn go" data-q="xlsx" title="Planilha do Excel formatada, com as abas Resumo e Custos">Baixar planilha (Excel)</button><button class="btn go qdl-car" data-q="dlmenu" title="Outros formatos" aria-label="Outros formatos">▾</button></span></div>`;
   $('#modal').hidden=false;
 }
+/* ---------- Planilha do Excel (.xlsx) do orçamento ---------- */
+// 0.36.0, decisões do Enoque: botão dividido no Orçamento (clique baixa o .xlsx, a seta oferece também o CSV), duas abas
+// (Resumo para o cliente e Custos com o detalhe), totais e subtotais em fórmula, sem miniaturas. O .xlsx é montado aqui
+// mesmo (XML num zip sem compressão), sem biblioteca, para funcionar igual no site, no app e no Talha Desktop sem internet.
+const CRC_T = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+const crc32 = b => { let c=0xFFFFFFFF; for (let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+function zipStore(files){ const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const u16=v=>[v&255,(v>>>8)&255], u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+  files.forEach(([nome, txt])=>{ const nm=enc.encode(nome), d=enc.encode(txt), c=crc32(d);
+    const loc=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0)]);
+    parts.push(loc, nm, d);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]), nm);
+    off += loc.length+nm.length+d.length; });
+  const cdLen=central.reduce((a,x)=>a+x.length,0);
+  const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cdLen),...u32(off),...u16(0)]);
+  return new Blob([...parts, ...central, end], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); }
+const xEsc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const xCol = i => { let s=''; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=(i-1-m)/26; } return s; };
+// estilos (índices do cellXfs): 0 comum, 1 título, 2 cabeçalho, 3 texto, 4 R$, 5 tempo, 6 mm, 7 inteiro, 8 faixa do material,
+// 9 R$ subtotal, 10 tempo subtotal, 11 inteiro subtotal, 12 texto subtotal, 13 vermelho, 14 nota, 15 R$ total, 16 texto total,
+// 17 inteiro total, 18 tempo total, 19 rótulo em negrito, 20 porcentagem, 21 vermelho na faixa
+const XLSX_ESTILOS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="4"><numFmt numFmtId="164" formatCode="&quot;R$&quot;\\ #,##0.00"/><numFmt numFmtId="165" formatCode="[h]:mm:ss"/><numFmt numFmtId="166" formatCode="0.00"/><numFmt numFmtId="167" formatCode="0%"/></numFmts>
+<fonts count="6"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><color rgb="FF1F1B16"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFC62828"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF7A7268"/><name val="Calibri"/></font><font><b/><sz val="12"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEFE8DD"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7F3EC"/></patternFill></fill></fills>
+<borders count="3"><border/><border><bottom style="thin"><color rgb="FFC9BFAF"/></bottom></border><border><top style="thin"><color rgb="FFC9BFAF"/></top></border></borders>
+<cellStyleXfs count="1"><xf/></cellStyleXfs>
+<cellXfs count="22">
+<xf/>
+<xf fontId="2" applyFont="1"/>
+<xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center"/></xf>
+<xf/>
+<xf numFmtId="164" applyNumberFormat="1"/>
+<xf numFmtId="165" applyNumberFormat="1"/>
+<xf numFmtId="166" applyNumberFormat="1"/>
+<xf numFmtId="1" applyNumberFormat="1"/>
+<xf fontId="1" fillId="3" applyFont="1" applyFill="1"/>
+<xf numFmtId="164" fontId="1" borderId="2" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+<xf numFmtId="165" fontId="1" borderId="2" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+<xf numFmtId="1" fontId="1" borderId="2" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+<xf fontId="1" borderId="2" applyFont="1" applyBorder="1"/>
+<xf fontId="3" applyFont="1"/>
+<xf fontId="4" applyFont="1"><alignment wrapText="0"/></xf>
+<xf numFmtId="164" fontId="5" fillId="2" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf fontId="5" fillId="2" applyFont="1" applyFill="1"/>
+<xf numFmtId="1" fontId="5" fillId="2" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf numFmtId="165" fontId="5" fillId="2" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf fontId="1" applyFont="1"/>
+<xf numFmtId="167" applyNumberFormat="1"/>
+<xf fontId="3" fillId="3" applyFont="1" applyFill="1"/>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+// uma aba: linhas = listas de células {v, s, f}; v número ou texto; f fórmula (com v como valor já calculado)
+function xlsxAba(linhas, larguras, fixas){
+  const rows=linhas.map((cs, ri)=>{ const r=ri+1; return `<row r="${r}">${(cs||[]).map((c, ci)=>{ if(c==null) return ''; const ref=xCol(ci)+r, s=c.s?` s="${c.s}"`:'';
+      if (c.f) return `<c r="${ref}"${s}><f>${xEsc(c.f)}</f>${c.v!=null&&typeof c.v==='number'&&isFinite(c.v)?`<v>${c.v}</v>`:''}</c>`;
+      if (typeof c.v==='number') return isFinite(c.v) ? `<c r="${ref}"${s}><v>${c.v}</v></c>` : '';
+      if (c.v==null || c.v==='') return c.s?`<c r="${ref}"${s}/>`:'';
+      return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xEsc(c.v)}</t></is></c>`; }).join('')}</row>`; }).join('');
+  const pane = fixas ? `<pane ySplit="${fixas}" topLeftCell="A${fixas+1}" activePane="bottomLeft" state="frozen"/>` : '';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0">${pane}</sheetView></sheetViews><cols>${larguras.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`; }
+function xlsxArquivo(abas){ // abas: [{nome, xml}]
+  const n=abas.length;
+  return zipStore([
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${abas.map((a,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${abas.map((a,i)=>`<sheet name="${xEsc(a.nome)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${abas.map((a,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${n+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', XLSX_ESTILOS],
+    ...abas.map((a,i)=>[`xl/worksheets/sheet${i+1}.xml`, a.xml]) ]); }
+// dados do orçamento aberto, iguais para um material ou vários
+function quoteDados(){ const Q=QUOTE; let pn=0;
+  const grupos = R => R.groups.map(gp=>{ pn++; const k=gp.rows.length, av=key=>gp.rows.reduce((a,x)=>a+(x[key]||0),0)/k, b=gp.first.b;
+    return {nome:`Peça ${pn}`, w:b.width, h:b.height, k, t:av('t'), mat:av('mat'), mach:av('mach'), lab:av('lab'), cost:av('cost'), pu:R.mk.mult?av('cost')*R.mk.mult:null}; });
+  if (!Q.multi){ const R=Q.R; return {blocos:[{nome:Q.matName, R, grupos:grupos(R), semPreco:R.missing.some(x=>x.go==='mats')}], livres:0, falta:[], mk:R.mk, minC:R.minCharge, tot:R.tot, n:R.n, usado:R.usedLbl, util:R.util}; }
+  return {blocos:Q.blocks.map(b=>({nome:b.matName, R:b.R, erro:b.erro, grupos:b.R?grupos(b.R):[], semPreco:!!(b.R&&b.R.missing.some(x=>x.go==='mats'))})), livres:Q.livres.length, falta:Q.falta, mk:Q.mk, minC:Q.minC, tot:Q.tot, n:Q.tot.n, usado:null, util:Q.tot.used>0?Q.tot.pa/Q.tot.used:0}; }
+function quoteXLSX(){ const D=quoteDados(), Q=QUOTE, mc=Q.g.machine, maq=(MACHINES[mc]||{}).name||'', c=costStore(); const multi=D.blocos.length>1 || !!Q.multi;
+  const proj=S.name||'Projeto sem nome', hoje=new Date().toLocaleDateString('pt-BR'), DIA=86400;
+  const T=(v,s)=>({v, s}), N=(v,s)=>({v, s}), F=(f,v,s)=>({f, v, s});
+  const modo={rect:'Área usada', sheet:'Chapa inteira', parts:'Só as peças'}[c.mode]||'Área usada';
+  const avisoParcial = D.falta.length ? `Orçamento parcial. Ficam fora do total ${D.falta.join(', ')}.` : null;
+  // ---- aba Resumo (para o cliente): peça, material, medidas, quantidade, preço unitário e total
+  const R1=[[T(`Orçamento · ${proj}`,1)], [T(`${hoje} · ${maq}`,14)]]; if (avisoParcial) R1.push([T(avisoParcial,13)]); R1.push([]);
+  const cab1=R1.length+1; R1.push(['Peça','Material','Largura (mm)','Altura (mm)','Qtd','Preço unitário','Preço total'].map(x=>T(x,2)));
+  const subs1=[];
+  D.blocos.forEach(b=>{ if (multi){ R1.push([T(b.nome,8),T('',8),T('',8),T('',8),T('',8),T('',8),T(b.erro?`fora do orçamento: ${b.erro}`:b.semPreco?'preço da chapa não definido':'', b.erro||b.semPreco?21:8)]); }
+    const ini=R1.length+1; b.grupos.forEach(g=>{ const r=R1.length+1; R1.push([T(g.nome,3), T(b.nome,3), N(g.w,6), N(g.h,6), N(g.k,7), N(g.pu==null?NaN:g.pu,4), g.pu==null?T(''):F(`E${r}*F${r}`, g.pu*g.k, 4)]); });
+    const fim=R1.length; if (multi && b.grupos.length){ const r=R1.length+1; R1.push([T(`Subtotal ${b.nome}`,12),T('',12),T('',12),T('',12),F(`SUM(E${ini}:E${fim})`, b.R.n, 11),T('',12),F(`SUM(G${ini}:G${fim})`, b.R.tot.price, 9)]); subs1.push(r); }
+    else if (!multi) subs1.push([ini,fim]); });
+  if (D.livres) R1.push([T('Sem material definido',8),T('',8),T('',8),T('',8),N(D.livres,7),T('',8),T('fora do orçamento',21)]);
+  const rt=R1.length+1; const somaE = multi ? subs1.map(r=>`E${r}`).join(',') : subs1.map(([a,b])=>`E${a}:E${b}`).join(','), somaG = multi ? subs1.map(r=>`G${r}`).join(',') : subs1.map(([a,b])=>`G${a}:G${b}`).join(',');
+  R1.push([T(D.falta.length?'Total (parcial)':'Total',16),T('',16),T('',16),T('',16),F(`SUM(${somaE||0})`, D.n, 17),T('',16),D.mk.mult?F(`SUM(${somaG||0})`, D.tot.price, 15):T('—',16)]);
+  if (D.mk.mult && D.minC>0){ R1.push([T('Pedido mínimo',19),null,null,null,null,null,N(D.minC,4)]); const rv=R1.length+1; R1.push([T('Valor a cobrar',16),T('',16),T('',16),T('',16),T('',16),T('',16),F(`MAX(G${rt},G${rv-1})`, Math.max(D.tot.price, D.minC), 15)]); }
+  if (!D.mk.mult) R1.push([T('Sem preço de venda, porque impostos, taxa, custos fixos e lucro somam 100% ou mais.',13)]);
+  R1.push([], [T('Valores calculados pelo Talha. Os tempos seguem a estimativa da Pré-visualização.',14)]);
+  // ---- aba Custos: o detalhe de cada peça
+  const R2=[[T(`Custos · ${proj}`,1)], [T(`${hoje} · ${maq}`,14)]]; if (avisoParcial) R2.push([T(avisoParcial,13)]); R2.push([]);
+  R2.push([T('Material cobrado',19), T(D.usado?`${modo}, ${D.usado}`:`${modo}, por material`)]);
+  R2.push([T('Aproveitamento',19), N(D.util,20)]);
+  R2.push([T('Mark-up',19), D.mk.mult?N(D.mk.mult,6):T('—')]); R2.push([]);
+  R2.push(['Material','Peça','Largura (mm)','Altura (mm)','Qtd','Tempo un.','Material un.','Máquina un.','Mão de obra un.','Custo un.','Preço un.','Preço total'].map(x=>T(x,2))); const cab2=R2.length;
+  const subs2=[];
+  D.blocos.forEach(b=>{ if (multi) R2.push([T(b.nome,8),...Array(10).fill(T('',8)),T(b.erro?`fora do orçamento: ${b.erro}`:b.semPreco?'preço da chapa não definido':'', b.erro||b.semPreco?21:8)]);
+    const ini=R2.length+1; b.grupos.forEach(g=>{ const r=R2.length+1; R2.push([T(b.nome,3), T(g.nome,3), N(g.w,6), N(g.h,6), N(g.k,7), N(g.t/DIA,5), N(g.mat,4), N(g.mach,4), N(g.lab,4), F(`SUM(G${r}:I${r})`, g.cost, 4), N(g.pu==null?NaN:g.pu,4), g.pu==null?T(''):F(`E${r}*K${r}`, g.pu*g.k, 4)]); });
+    const fim=R2.length; if (!b.grupos.length) return; const r=R2.length+1, sp=col=>F(`SUMPRODUCT($E${ini}:$E${fim},${col}${ini}:${col}${fim})`, null, col==='F'?10:9);
+    const RR=b.R, tt=!multi, st=(x,y)=>tt?y:x; const sub=[T(multi?`Subtotal ${b.nome}`:'Total',st(12,16)),T('',st(12,16)),T('',st(12,16)),T('',st(12,16)),F(`SUM(E${ini}:E${fim})`, RR.n, st(11,17)),
+      Object.assign(sp('F'),{v:RR.tot.t/DIA},tt?{s:18}:{}), ...['G','H','I','J'].map((col,j)=>Object.assign(sp(col),{v:[RR.tot.mat,RR.tot.mach,RR.tot.lab,RR.tot.cost][j]},tt?{s:15}:{})), T('',st(12,16)), RR.mk.mult?F(`SUM(L${ini}:L${fim})`, RR.tot.price, st(9,15)):T('—',st(12,16))];
+    R2.push(sub); subs2.push(r); });
+  if (D.livres) R2.push([T('Sem material definido',8),T('',8),T('',8),T('',8),N(D.livres,7),...Array(6).fill(T('',8)),T('fora do orçamento',21)]);
+  const tc=col=>subs2.map(r=>`${col}${r}`).join(',')||'0';
+  if (multi) R2.push([T(D.falta.length?'Total (parcial)':'Total',16),T('',16),T('',16),T('',16),F(`SUM(${tc('E')})`, D.n, 17),F(`SUM(${tc('F')})`, D.tot.t/DIA, 18),F(`SUM(${tc('G')})`, D.tot.mat, 15),F(`SUM(${tc('H')})`, D.tot.mach, 15),F(`SUM(${tc('I')})`, D.tot.lab, 15),F(`SUM(${tc('J')})`, D.tot.cost, 15),T('',16),D.mk.mult?F(`SUM(${tc('L')})`, D.tot.price, 15):T('—',16)]);
+  R2.push([], [T('Máquina por hora de trabalho mais tubo por hora de laser ligado. O material é dividido entre as peças pela área de cada uma. A preparação é dividida entre as peças de cada material.',14)]);
+  const blob=xlsxArquivo([{nome:'Resumo', xml:xlsxAba(R1, [16,24,13,12,8,16,26], cab1)}, {nome:'Custos', xml:xlsxAba(R2, [22,12,13,12,8,11,14,14,15,14,14,26], cab2)}]);
+  const nomeArq = `orcamento-talha-${slug(multi?'materiais':(Q.matName||'orcamento'))}.xlsx`;
+  evento('exportou', {formato:'orcamento-xlsx', maquina:maqNome(mc)}); offerDownload(nomeArq, blob); }
+function quoteDlMenu(el){ const old=$('.cxm.qdlm'); if(old){ old.remove(); return; } const c=el.closest('.qdl').getBoundingClientRect();
+  const d=document.createElement('div'); d.className='cxm qdlm'; d.setAttribute('role','menu'); d.style.left=(c.right-250)+'px'; d.style.top=(c.top-6)+'px'; d.style.transform='translateY(-100%)'; d.style.width='250px';
+  d.innerHTML=`<button data-q="xlsx"><span>Planilha do Excel (.xlsx)<small>Formatada, com as abas Resumo e Custos</small></span></button><button data-q="csv"><span>CSV (texto simples)<small>Para importar em outros programas</small></span></button>`;
+  document.body.append(d); }
+document.addEventListener('click', e=>{ const m=$('.cxm.qdlm'); if (m && !e.target.closest('.qdlm') && !e.target.closest('[data-q="dlmenu"]')) m.remove(); }, true);
 function quoteCSV(){ if (QUOTE.multi) return quoteCSVMulti(); const R=QUOTE.R; const n2=v=>v==null?'':v.toFixed(2).replace('.',','); const L=[['Peça','Largura (mm)','Altura (mm)','Quantidade','Tempo (s)','Material (R$)','Máquina (R$)','Mão de obra (R$)','Custo unitário (R$)','Preço unitário (R$)','Preço total (R$)'].join(';')];
   R.groups.forEach((gp,i)=>{ const k=gp.rows.length, av=key=>gp.rows.reduce((a,x)=>a+(x[key]||0),0)/k, b=gp.first.b; const pu=R.mk.mult?av('cost')*R.mk.mult:null;
     L.push([`Peça ${i+1}`, n2(b.width), n2(b.height), k, Math.round(av('t')), n2(av('mat')), n2(av('mach')), n2(av('lab')), n2(av('cost')), n2(pu), n2(pu==null?null:pu*k)].join(';')); });
@@ -4077,8 +4217,10 @@ function quoteCSV(){ if (QUOTE.multi) return quoteCSVMulti(); const R=QUOTE.R; c
 document.addEventListener('click', e=>{
   const qm=e.target.closest('[data-qm]'); if(qm && QUOTE && $('#qMode')){ const c=costStore(); c.mode=qm.dataset.qm; saveCosts(c); return renderQuote(); }
   const b=e.target.closest('[data-q]'); if(!b || !QUOTE) return; const a=b.dataset.q;
-  if (a==='back'){ $('#mbox').classList.remove('wide','xwide'); QUOTE=null; return exportDialog(LAST_EXPORT); }
-  if (a==='csv') return quoteCSV();
+  if (a==='back'){ $('#mbox').classList.remove('wide','xwide'); const dir=QUOTE.direto; QUOTE=null; if (dir) return closeModal(); return exportDialog(LAST_EXPORT); }
+  if (a==='csv'){ $$('.cxm.qdlm').forEach(x=>x.remove()); return quoteCSV(); }
+  if (a==='xlsx'){ $$('.cxm.qdlm').forEach(x=>x.remove()); return quoteXLSX(); }
+  if (a==='dlmenu') return quoteDlMenu(b);
   if (a==='costs'){ $('#mbox').classList.remove('wide','xwide'); return machinesDialog({mc:QUOTE.g.machine, mat:QUOTE.matId, back:'quote', tab:'costs'}); }
   if (a==='global') return globalCostsDialog({back:'quote'});
   if (a==='mats') return materialsDialog({mat:b.dataset.mat||QUOTE.matId, back:'quote'});
@@ -4129,9 +4271,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.35.0';
+const TALHA_RELEASE='0.36.0';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.01-2311', TALHA_BUILD='01/12/2026 às 23:11';
+const TALHA_VERSION='2026.12.01-2345', TALHA_BUILD='01/12/2026 às 23:45';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -4751,6 +4893,7 @@ $('header').onclick = $('#toolbar').onclick = async e=>{ const oa=e.target.close
   if (a==='dup') return ACT.dup();
   if (a==='clonar') return clonarDialog();
   if (a==='simplificar') return simpDialog();
+  if (a==='orcamento') return abrirOrcamento();
   if (a==='save'){ if (ARQ_DESK){ closeMenus(); return arqSalvar(false); } if (!String(S.name||'').trim()) saveDialog(); else saveProject(); }
   if (a==='new'){ $('#mbox').innerHTML=`<h2>Novo projeto</h2><p class="note">Isso limpa a prancha atual. Salve antes se quiser guardar o que está nela.</p><div class="mfoot"><button class="btn" data-m="close">Cancelar</button><button class="btn go" data-m="newgo">Limpar prancha</button></div>`; $('#modal').hidden=false; }
 };
