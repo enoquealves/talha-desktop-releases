@@ -4168,18 +4168,19 @@ function quoteXLSX(){ const D=quoteDados(), Q=QUOTE, mc=Q.g.machine, maq=(MACHIN
   const T=(v,s)=>({v, s}), N=(v,s)=>({v, s}), F=(f,v,s)=>({f, v, s});
   const modo={rect:'Área usada', sheet:'Chapa inteira', parts:'Só as peças'}[c.mode]||'Área usada';
   const avisoParcial = D.falta.length ? `Orçamento parcial. Ficam fora do total ${D.falta.join(', ')}.` : null;
-  // ---- aba Resumo (para o cliente): peça, material, medidas, quantidade, preço unitário e total
+  // ---- aba Resumo (para o cliente): peça, material, medidas, quantidade, preço unitário e total. O pedido mínimo não aparece:
+  // quando o total fica abaixo dele, os preços das peças sobem na mesma proporção até somar o mínimo (decisão do Enoque, 0.36.1)
+  const fMin = D.mk.mult && D.minC>0 && D.tot.price>0 && D.tot.price<D.minC ? D.minC/D.tot.price : 1;
   const R1=[[T(`Orçamento · ${proj}`,1)], [T(`${hoje} · ${maq}`,14)]]; if (avisoParcial) R1.push([T(avisoParcial,13)]); R1.push([]);
   const cab1=R1.length+1; R1.push(['Peça','Material','Largura (mm)','Altura (mm)','Qtd','Preço unitário','Preço total'].map(x=>T(x,2)));
   const subs1=[];
   D.blocos.forEach(b=>{ if (multi){ R1.push([T(b.nome,8),T('',8),T('',8),T('',8),T('',8),T('',8),T(b.erro?`fora do orçamento: ${b.erro}`:b.semPreco?'preço da chapa não definido':'', b.erro||b.semPreco?21:8)]); }
-    const ini=R1.length+1; b.grupos.forEach(g=>{ const r=R1.length+1; R1.push([T(g.nome,3), T(b.nome,3), N(g.w,6), N(g.h,6), N(g.k,7), N(g.pu==null?NaN:g.pu,4), g.pu==null?T(''):F(`E${r}*F${r}`, g.pu*g.k, 4)]); });
-    const fim=R1.length; if (multi && b.grupos.length){ const r=R1.length+1; R1.push([T(`Subtotal ${b.nome}`,12),T('',12),T('',12),T('',12),F(`SUM(E${ini}:E${fim})`, b.R.n, 11),T('',12),F(`SUM(G${ini}:G${fim})`, b.R.tot.price, 9)]); subs1.push(r); }
+    const ini=R1.length+1; b.grupos.forEach(g=>{ const r=R1.length+1; R1.push([T(g.nome,3), T(b.nome,3), N(g.w,6), N(g.h,6), N(g.k,7), N(g.pu==null?NaN:g.pu*fMin,4), g.pu==null?T(''):F(`E${r}*F${r}`, g.pu*fMin*g.k, 4)]); });
+    const fim=R1.length; if (multi && b.grupos.length){ const r=R1.length+1; R1.push([T(`Subtotal ${b.nome}`,12),T('',12),T('',12),T('',12),F(`SUM(E${ini}:E${fim})`, b.R.n, 11),T('',12),F(`SUM(G${ini}:G${fim})`, b.R.tot.price==null?null:b.R.tot.price*fMin, 9)]); subs1.push(r); }
     else if (!multi) subs1.push([ini,fim]); });
   if (D.livres) R1.push([T('Sem material definido',8),T('',8),T('',8),T('',8),N(D.livres,7),T('',8),T('fora do orçamento',21)]);
   const rt=R1.length+1; const somaE = multi ? subs1.map(r=>`E${r}`).join(',') : subs1.map(([a,b])=>`E${a}:E${b}`).join(','), somaG = multi ? subs1.map(r=>`G${r}`).join(',') : subs1.map(([a,b])=>`G${a}:G${b}`).join(',');
-  R1.push([T(D.falta.length?'Total (parcial)':'Total',16),T('',16),T('',16),T('',16),F(`SUM(${somaE||0})`, D.n, 17),T('',16),D.mk.mult?F(`SUM(${somaG||0})`, D.tot.price, 15):T('—',16)]);
-  if (D.mk.mult && D.minC>0){ R1.push([T('Pedido mínimo',19),null,null,null,null,null,N(D.minC,4)]); const rv=R1.length+1; R1.push([T('Valor a cobrar',16),T('',16),T('',16),T('',16),T('',16),T('',16),F(`MAX(G${rt},G${rv-1})`, Math.max(D.tot.price, D.minC), 15)]); }
+  R1.push([T(D.falta.length?'Total (parcial)':'Total',16),T('',16),T('',16),T('',16),F(`SUM(${somaE||0})`, D.n, 17),T('',16),D.mk.mult?F(`SUM(${somaG||0})`, D.tot.price*fMin, 15):T('—',16)]);
   if (!D.mk.mult) R1.push([T('Sem preço de venda, porque impostos, taxa, custos fixos e lucro somam 100% ou mais.',13)]);
   R1.push([], [T('Valores calculados pelo Talha. Os tempos seguem a estimativa da Pré-visualização.',14)]);
   // ---- aba Custos: o detalhe de cada peça
@@ -4198,6 +4199,10 @@ function quoteXLSX(){ const D=quoteDados(), Q=QUOTE, mc=Q.g.machine, maq=(MACHIN
   if (D.livres) R2.push([T('Sem material definido',8),T('',8),T('',8),T('',8),N(D.livres,7),...Array(6).fill(T('',8)),T('fora do orçamento',21)]);
   const tc=col=>subs2.map(r=>`${col}${r}`).join(',')||'0';
   if (multi) R2.push([T(D.falta.length?'Total (parcial)':'Total',16),T('',16),T('',16),T('',16),F(`SUM(${tc('E')})`, D.n, 17),F(`SUM(${tc('F')})`, D.tot.t/DIA, 18),F(`SUM(${tc('G')})`, D.tot.mat, 15),F(`SUM(${tc('H')})`, D.tot.mach, 15),F(`SUM(${tc('I')})`, D.tot.lab, 15),F(`SUM(${tc('J')})`, D.tot.cost, 15),T('',16),D.mk.mult?F(`SUM(${tc('L')})`, D.tot.price, 15):T('—',16)]);
+  const rT = multi ? R2.length : subs2[0];   // linha do total (num material só, o subtotal já é o total)
+  if (D.mk.mult && D.minC>0 && rT){ R2.push([T('Pedido mínimo',19),...Array(10).fill(null),N(D.minC,4)]); const rv=R2.length+1;
+    R2.push([T('Valor a cobrar',16),...Array(10).fill(T('',16)),F(`MAX(L${rT},L${rv-1})`, Math.max(D.tot.price, D.minC), 15)]);
+    if (fMin>1) R2.push([T(`O total ficou abaixo do pedido mínimo. Na aba Resumo, os preços das peças foram aumentados na mesma proporção (×${fMin.toFixed(2).replace('.',',')}) para somar o mínimo.`,13)]); }
   R2.push([], [T('Máquina por hora de trabalho mais tubo por hora de laser ligado. O material é dividido entre as peças pela área de cada uma. A preparação é dividida entre as peças de cada material.',14)]);
   const blob=xlsxArquivo([{nome:'Resumo', xml:xlsxAba(R1, [16,24,13,12,8,16,26], cab1)}, {nome:'Custos', xml:xlsxAba(R2, [22,12,13,12,8,11,14,14,15,14,14,26], cab2)}]);
   const nomeArq = `orcamento-talha-${slug(multi?'materiais':(Q.matName||'orcamento'))}.xlsx`;
@@ -4271,9 +4276,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.36.0';
+const TALHA_RELEASE='0.36.1';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.01-2345', TALHA_BUILD='01/12/2026 às 23:45';
+const TALHA_VERSION='2026.12.01-2358', TALHA_BUILD='01/12/2026 às 23:58';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
