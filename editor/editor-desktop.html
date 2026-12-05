@@ -272,6 +272,12 @@ footer .lg i{width:14px;border-top:2px solid}
 .cx button{border:0;background:transparent;display:inline-flex;align-items:center;gap:6px;padding:0 10px;font:600 13px Inter;color:var(--ink);cursor:pointer;white-space:nowrap}
 .cx button:hover{background:#f4efe7}.cx .cx-car{padding:0 6px;border-left:1px solid var(--line)}
 .cx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.cx .cx-car svg{width:14px;height:14px}
+.cx.travado .cx-car{display:none}.cx.travado .cx-main{color:var(--muted)}
+.btn.trava::after{content:'';display:inline-block;width:12px;height:12px;margin-left:6px;vertical-align:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237a6f60' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='9' width='11' height='8.5' rx='1.6'/%3E%3Cpath d='M7 9V6.5a3 3 0 0 1 6 0V9'/%3E%3C/svg%3E") no-repeat center/contain}
+.btn.send.trava{background:#fff;color:var(--muted);border-color:var(--line)}.btn.send.trava svg{opacity:.55}
+.tbtn.trava{position:relative}.tbtn.trava::after{content:'';position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:3px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23b0a493' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='9' width='11' height='8.5' rx='1.6'/%3E%3Cpath d='M7 9V6.5a3 3 0 0 1 6 0V9'/%3E%3C/svg%3E") no-repeat center/9px}
+.trava-h{display:flex;align-items:center;gap:8px}.trava-h svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7}
+.mfoot .mnota{margin:0 auto 0 0;align-self:center;font-size:12.5px}
 .cx .cx-ic{display:inline-flex}.cx.on .cx-car{display:none}.cx.on{border-color:#86efac;background:#f0fdf4}.cx.on button{color:#15803d}.cx.on button:hover{background:#dcfce7}.cx.on .cx-car{border-left-color:#86efac}
 .hbtn.send:disabled{background:#c9e9d3;cursor:not-allowed}
 .atual{position:fixed;right:16px;bottom:40px;z-index:65;display:flex;flex-direction:column;gap:8px;max-width:360px}.atual .c{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:11px 13px;font:13px Inter}.atual .c p{margin:4px 0 9px;color:var(--muted);font-size:12.5px}.atual .c .r{display:flex;gap:8px;justify-content:flex-end}.so-desk{display:none!important}body.desktop .so-desk{display:block!important}.recm{max-width:420px}.recm button span{min-width:0}.recm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}.cxm{position:fixed;z-index:70;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:4px;min-width:230px}
@@ -1816,6 +1822,7 @@ function kindName(it){ if(isImagem(it)) return 'Imagem'; if(it.data.type==='text
 function commonOp(list){ const ops=new Set(list.map(i=>i.data.op||opOf(i))); return ops.size===1 ? [...ops][0] : null; }
 function F(label, key, val, step=0.1){ return `<label class="field"><span>${label}</span><input data-f="${key}" value="${fmt(val)}" inputmode="decimal" step="${step}"></label>`; }
 const IC = {
+  cadeado:'<rect x="4.5" y="9" width="11" height="8.5" rx="1.6"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>',
   gear:'<path d="M3 5.5h8M15 5.5h2M3 10h2M9 10h8M3 14.5h7M14 14.5h3"/><circle cx="13" cy="5.5" r="1.9"/><circle cx="7" cy="10" r="1.9"/><circle cx="12" cy="14.5" r="1.9"/>',
   wifi:'<path d="M2.8 7.6a10.3 10.3 0 0 1 14.4 0"/><path d="M5.3 10.2a6.7 6.7 0 0 1 9.4 0"/><path d="M7.8 12.8a3.1 3.1 0 0 1 4.4 0"/><circle cx="10" cy="15.6" r="1.2" fill="currentColor"/>',
   usb:'<path d="M10 2.5v11.5"/><path d="M8 4.6 10 2.5l2 2.1"/><path d="M10 11.5 6 9.2V7.4"/><path d="M10 9.8l4-2.1V6.3"/><circle cx="6" cy="6.6" r="1"/><rect x="13.1" y="4.4" width="1.8" height="1.8" rx=".3"/><circle cx="10" cy="15.6" r="1.9"/>',
@@ -2115,7 +2122,7 @@ function renderTplDialog(){ if(!TD) return; const {t,opts}=TD;
   $('#mbox').innerHTML=`<div class="td-head"><svg viewBox="0 0 44 44">${t.icon}</svg><div><h2>${t.name}</h2><small>${t.desc}</small></div></div>
    <div class="td-body"><div class="td-left"><div class="td-pv" id="tdPv"></div><div class="td-info" id="tdInfo"></div></div>
    <div class="td-form" id="tdForm">${t.fields.map(f=>`<div class="td-f" data-f="${f[0]}">${fieldHTML(f, opts[f[0]])}</div>`).join('')}</div></div>
-   <div class="mfoot"><button class="btn" data-m="close">Cancelar</button><button class="btn go" id="tdMake">Criar</button></div>`;
+   <div class="mfoot">${modelosNota()}<button class="btn" data-m="close">Cancelar</button><button class="btn go" id="tdMake">Criar</button></div>`;
   $('#modal').hidden=false; tdPreview(); }
 function tdRead(){ const o=TD.opts; $$('#tdForm [data-k]').forEach(el=>{ o[el.dataset.k] = el.type==='checkbox'? el.checked : el.dataset.num? num(el.value) : el.value; }); TPL_LAST[TD.t.id]={...o}; return o; }
 function tdBounds(items){ return items.reduce((r,i)=>r?r.unite(i.bounds):i.bounds.clone(), null); }
@@ -2168,11 +2175,13 @@ $('#modal').addEventListener('click', async e=>{ if(!TD) return;
   if (e.target.closest('#tdBack')){ tdHideConfirm(); return; }
   const anyway=e.target.closest('#tdAnyway');
   if (e.target.closest('#tdMake') || anyway){ const t=TD.t, o={...tdRead()};
+    if (!modeloLivre()) return travado('modelos');
     try{ if(o.font) await busy(()=>ensureFont(o.font)); }catch(err){ return toast('Não consegui carregar a fonte: '+err.message, 4000); }
     let items;
     try{ items=await busy(async()=>{ const r=(await t.build(o)).filter(Boolean); if (t.arrange) arrangeItems(r); return r; }); }catch(err){ console.error(err); return toast('Não foi possível gerar: '+err.message, 4000); }
     if (!anyway){ // peça com partes que caem no corte: pede confirmação antes de criar
       const v=tdCutView(items.filter(Boolean)); if (v && v.loose){ items.forEach(i=>i&&i.remove()); return tdShowConfirm(v.loose, looseHint(t, o)); } }
+    if (!await modeloConta(t.id)){ items.forEach(i=>i&&i.remove()); return travado('modelos'); }   // Talha Grátis: o servidor conta e recusa depois de 10
     closeModal();
     await busy(()=>{ try{ placeItems(items, !!t.arrange); showTab('props'); toast(t.name+' criado'); evento('modelo', {id:t.id, texto:typeof o.text==='string'?o.text.slice(0,200):'', fonte:o.font?String(o.font):'', maquina:maqNome(), pecas:items.length}); if (CONTA) fetch('/api/uso',{method:'POST',headers:{'Content-Type':'application/json','X-Talha':'1'},body:JSON.stringify({modelo:t.id})}).catch(()=>{}); } catch(err){ console.error(err); toast('Não foi possível gerar: '+err.message); } }); } });
 // Aviso de partes soltas, com a saída que o próprio modelo oferece
@@ -2184,7 +2193,7 @@ function looseMsg(n, t, o){ const h=looseHint(t, o); return `${n} ${n>1?'partes 
 function tdShowConfirm(n, hint){ const f=$('#mbox .mfoot'); if(!f) return; f.classList.add('td-confirm');
   f.innerHTML=`<span class="td-cmsg">⚠ A peça tem <b>${n} ${n>1?'partes soltas que caem':'parte solta que cai'}</b> no corte.${hint?` Para evitar, ${hint}.`:''} Criar assim mesmo?</span><button class="btn" id="tdBack">Voltar e ajustar</button><button class="btn go" id="tdAnyway">Criar assim mesmo</button>`; }
 function tdHideConfirm(){ const f=$('#mbox .mfoot.td-confirm'); if(!f) return; f.classList.remove('td-confirm');
-  f.innerHTML=`<button class="btn" data-m="close">Cancelar</button><button class="btn go" id="tdMake">Criar</button>`; }
+  f.innerHTML=`${modelosNota()}<button class="btn" data-m="close">Cancelar</button><button class="btn go" id="tdMake">Criar</button>`; }
 function arrangeItems(items){ const gap=5; let x=0, y=0, rowH=0; const maxW=Math.max(S.board.w-10, 60);
   items.forEach(i=>{ const b=i.bounds; if(x+b.width>maxW && x>0){ x=0; y+=rowH+gap; rowH=0; } i.translate(new Point(x-b.left, y-b.top)); x+=b.width+gap; rowH=Math.max(rowH,b.height); }); }
 function placeItems(items, arrange, keepPos){
@@ -2611,12 +2620,12 @@ const ehAdmin = () => !!(CONTA && CONTA.usuario && CONTA.usuario.perfil==='admin
 let VER_REG=false;
 function modoAtual(){ return USB.port ? (USB.port.wifi?'wifi':'usb') : conexaoDe(maquinaAtiva()).modo; }
 const ICO_ENVIAR = `<svg class="hico send-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="1.8" width="11" height="4.6" rx="1"/><path d="M7.6 6.4h4.8l-1.5 2.8H9.1z"/><path d="M10 9.2v4.9"/><path d="M10 14.1l-3 -1.5M10 14.1l3 -1.5"/><rect x="2" y="14.6" width="16" height="3.4" rx=".8"/></svg>`;   // o mesmo ícone em todos os botões Enviar (barra, janela do Enviar e Pré-visualização)
-const cxHtml = () => { const on=!!USB.port, m=modoAtual(); return `<div class="cx${on?' on':''}" data-k="${on}|${m}|${CX_TENTA}"><button class="cx-main" ${CX_TENTA?'disabled':''} title="${on?`Conectada pelo ${m==='wifi'?'Wi-Fi':'USB'}. Clique para desconectar`:`Conectar a máquina pelo ${m==='wifi'?'Wi-Fi':'USB'}`}"><span class="cx-ic">${icon(m==='wifi'?IC.wifi:IC.usb)}</span><span class="cx-t">${on?'Desconectar':CX_TENTA?'Conectando…':'Conectar'}</span></button><button class="cx-car" title="Conectar pelo USB ou pelo Wi-Fi" aria-label="Tipo de conexão" aria-haspopup="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button></div>`; };
+const cxHtml = () => { const on=!!USB.port, m=modoAtual(), tr=!on&&!libera('envio'); return `<div class="cx${on?' on':''}${tr?' travado':''}" data-k="${on}|${m}|${CX_TENTA}|${tr}"><button class="cx-main" ${CX_TENTA?'disabled':''} title="${on?`Conectada pelo ${m==='wifi'?'Wi-Fi':'USB'}. Clique para desconectar`:`Conectar a máquina pelo ${m==='wifi'?'Wi-Fi':'USB'}`}"><span class="cx-ic">${icon(!on&&!libera('envio')?IC.cadeado:m==='wifi'?IC.wifi:IC.usb)}</span><span class="cx-t">${on?'Desconectar':CX_TENTA?'Conectando…':'Conectar'}</span></button><button class="cx-car" title="Conectar pelo USB ou pelo Wi-Fi" aria-label="Tipo de conexão" aria-haspopup="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button></div>`; };
 let CX_TENTA=false;
-function connBtnUI(){ const on=!!USB.port, m=modoAtual(), k=on+'|'+m+'|'+CX_TENTA;
+function connBtnUI(){ const on=!!USB.port, m=modoAtual(), tr=!on&&!libera('envio'), k=on+'|'+m+'|'+CX_TENTA+'|'+tr;
   $$('.cx').forEach(c=>{ const b=c.querySelector('.cx-main'); if(!b || c.dataset.k===k) return; c.dataset.k=k;
-    c.classList.toggle('on', on); b.querySelector('.cx-ic').innerHTML=icon(m==='wifi'?IC.wifi:IC.usb); b.querySelector('.cx-t').textContent= on?'Desconectar':CX_TENTA?'Conectando…':'Conectar'; b.disabled=CX_TENTA;
-    b.title = on ? `Conectada pelo ${m==='wifi'?'Wi-Fi':'USB'}. Clique para desconectar` : `Conectar a máquina pelo ${m==='wifi'?'Wi-Fi':'USB'}`; }); }
+    c.classList.toggle('on', on); c.classList.toggle('travado', tr); b.querySelector('.cx-ic').innerHTML=icon(tr?IC.cadeado:m==='wifi'?IC.wifi:IC.usb); b.querySelector('.cx-t').textContent= on?'Desconectar':CX_TENTA?'Conectando…':'Conectar'; b.disabled=CX_TENTA;
+    b.title = on ? `Conectada pelo ${m==='wifi'?'Wi-Fi':'USB'}. Clique para desconectar` : tr ? 'Conectar a máquina · disponível nos planos Básico e Total' : `Conectar a máquina pelo ${m==='wifi'?'Wi-Fi':'USB'}`; }); }
 // a janela de conexão e a confirmação usam a mesma caixa da Pré-visualização: aberta de lá, ao terminar volta para ela
 let CX_VOLTA=null;
 const voltaDaqui = el => (el && el.closest('#mbox') && PV.args && PV.res) ? (a=>()=>openGcodePreview(...a.args, a.res))({args:PV.args, res:PV.res}) : null;
@@ -2629,7 +2638,7 @@ const ipValido = ip => /^\d{1,3}(\.\d{1,3}){3}$/.test(ip||'');
 const ipDoCampo = v => { const m=String(v||'').match(/\d{1,3}(\.\d{1,3}){3}/); return m ? m[0] : String(v||'').trim(); };
 const campoWifi = c => c.porNome && ipValido(c.ip) ? `${(MACHINES[maquinaAtiva()]||{}).name||'Máquina'} (${c.ip})` : (c.ip||'');
 function usbIdDe(p){ const i=p && p.getInfo ? p.getInfo() : {}; return i.usbVendorId ? i.usbVendorId+':'+(i.usbProductId||0) : ''; }
-async function connAuto(el, op={}){ if (CX_TENTA || USB.port) return; if (!op.manter) CX_VOLTA=voltaDaqui(el); const k=maquinaAtiva(), c=conexaoDe(k), wifi=c.modo==='wifi';
+async function connAuto(el, op={}){ if (CX_TENTA || USB.port) return; if (!libera('envio')) return travado('envio'); if (!op.manter) CX_VOLTA=voltaDaqui(el); const k=maquinaAtiva(), c=conexaoDe(k), wifi=c.modo==='wifi';
   let porta=null;
   if (wifi){ if (!ipValido(c.ip)) return usbDialog(); }
   else if (DESKTOP && DESKTOP.serial){ const e=await DESKTOP.serial.escolher({silencioso:true}).catch(()=>null); if (!e) return usbDialog(); porta=portaDesktop(e); }
@@ -2655,7 +2664,9 @@ function connMenu(el){ const old=$('.cxm'); if(old){ old.remove(); return; } con
   d.innerHTML=`<div class="h">Conectar pelo</div>${it('usb','USB','Cabo ligado ao computador',IC.usb)}${it('wifi','Wi-Fi','Mesma rede da máquina',IC.wifi)}${on?'<div class="nota">Desconecte para trocar.</div>':''}`;
   document.body.append(d); }
 let CX_MENU_DE=null;
-document.addEventListener('click', e=>{ const car=e.target.closest('.cx .cx-car'); if (car){ e.stopPropagation(); return connMenu(car); }
+document.addEventListener('click', e=>{ const car=e.target.closest('.cx .cx-car');
+  if (!libera('envio') && !USB.port && (car || e.target.closest('.cx .cx-main'))){ e.stopPropagation(); $('.cxm')?.remove(); return travado('envio'); }
+  if (car){ e.stopPropagation(); return connMenu(car); }
   const main=e.target.closest('.cx .cx-main'); if (main){ $('.cxm')?.remove(); return connClique(main); }
   // escolher o modo no menu já abre a janela de conexão nesse modo
   const m=e.target.closest('[data-cxmodo]'); if (m){ salvarConexao(maquinaAtiva(), {modo:m.dataset.cxmodo}); $('.cxm')?.remove(); connBtnUI(); return connAuto(CX_MENU_DE); }
@@ -2665,7 +2676,7 @@ document.addEventListener('click', e=>{ const car=e.target.closest('.cx .cx-car'
   if (x.dataset.cx==='desc'){ usbDisconnect(); return cxFim(); }
   if (x.dataset.cx==='reg'){ VER_REG=!VER_REG; usbDialog(); } });
 document.addEventListener('keydown', e=>{ if (e.key==='Escape') $('.cxm')?.remove(); });
-function usbDialog(op={}){
+function usbDialog(op={}){ if (!libera('envio') && !USB.port) return travado('envio');
   let o={baud:230400, noReset:true}; try{ Object.assign(o, JSON.parse(localStorage.getItem('talha.usb')||'{}')); }catch(e){}
   const wifi=modoAtual()==='wifi', on=!!USB.port, reg=ehAdmin() || (!CONTA && VER_REG), nome=esc((MACHINES[USB.maq||maquinaAtiva()]||{}).name||''), c=conexaoDe(maquinaAtiva());
   let avisoVisto=!!DESKTOP; try{ avisoVisto=avisoVisto||!!localStorage.getItem('talha.wifiOk'); }catch(e){}
@@ -2726,6 +2737,7 @@ function jobPrepare(params, g, matName){
 }
 // Due It!: envia direto o G-code que está na pré-visualização
 async function dueIt(){
+  if (!libera('envio')) return travado('envio');
   if (!USB.port) return toast('Conecte a máquina primeiro');
   if (JOB.active) return toast('Já há um trabalho em andamento');
   if (!usbIdle()) return toast('A máquina precisa estar parada e sem alarme');
@@ -2800,14 +2812,16 @@ window.addEventListener('beforeunload', e=>{ if(JOB.active){ e.preventDefault();
    Com trabalho em andamento (USB ou Wi-Fi) vira "Trabalhando… N%" (verde escuro, ponto pulsando; "Enviando…" enquanto grava no cartão);
    na pergunta da chapa vira "Responder" (âmbar). Clicar abre a Pré-visualização do trabalho que está rodando (JOB.pv), não do desenho atual. */
 let SEND_ORIG=null;
-function sendBtnUI(){ const to=$('#tbOrc'); if (to){ const d=isPadrao(maquinaAtiva()); if (to.disabled!==d){ to.disabled=d; to.title=d?'Orçamento · disponível para as máquinas Due':'Orçamento'; } }
+function sendBtnUI(){ const to=$('#tbOrc'); if (to){ const d=isPadrao(maquinaAtiva()), tr=!libera('orcamento'); if (to.disabled!==d){ to.disabled=d; to.title=d?'Orçamento · disponível para as máquinas Due':'Orçamento'; }
+    if (to.classList.contains('trava')!==tr){ to.classList.toggle('trava', tr); if (tr) to.title='Orçamento · disponível nos planos Básico e Total'; } }
+  travasEx();
   const b=$('#bSend'); if(!b) return; if(!SEND_ORIG) SEND_ORIG={ico:(b.querySelector('svg')||{}).outerHTML||'', title:b.title};
   let st='', txt='Enviar';
   const exp = !USB.port && !trabalhoEmCurso();   // desconectado, o botão vira Exportar e abre a janela Enviar/Exportar (0.26.0)
   if (exp) txt='Exportar';
   if (JOB.active){ st='trab'; txt = (JOB.fase==='enviando'||JOB.fase==='conferindo') ? `Enviando…${envPctTxt()?' '+envPctTxt():''}` : `Trabalhando… ${Math.floor(JOB.acked/Math.max(1,JOB.lines.length)*100)}%`; }
   else if (JOB.chapaAsk && JOB.chapa){ st='resp'; txt='Responder'; }
-  const eg=$('#exGo'), em=$('#exMach'); if (eg && em){ const d=isPadrao(em.value)||!USB.port||EX_DIV; if (eg.disabled!==d){ eg.disabled=d; eg.title = isPadrao(em.value)?'Disponível para as máquinas Due':EX_DIV?'Peças de materiais diferentes':d?'Conecte a máquina para enviar':'Gera o G-code e já manda para a máquina conectada'; } }
+  const eg=$('#exGo'), em=$('#exMach'); if (eg && em && libera('envio')){ const d=isPadrao(em.value)||!USB.port||EX_DIV; if (eg.disabled!==d){ eg.disabled=d; eg.title = isPadrao(em.value)?'Disponível para as máquinas Due':EX_DIV?'Peças de materiais diferentes':d?'Conecte a máquina para enviar':'Gera o G-code e já manda para a máquina conectada'; } }
   const k=st+'|'+txt+'|'+exp; if (b.dataset.k===k) return; b.dataset.k=k; b.disabled=false;
   b.classList.toggle('trab', st==='trab'); b.classList.toggle('resp', st==='resp');
   b.innerHTML=(st==='trab' ? '<span class="pt"></span>' : exp ? `<svg class="hico send-ico" viewBox="0 0 20 20" aria-hidden="true">${IC.exportar}</svg>` : SEND_ORIG.ico)+esc(txt);
@@ -3759,6 +3773,7 @@ document.addEventListener('click', async e=>{ const b=e.target.closest('[data-pv
   if (a==='back'){ cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#mbox').classList.remove('wide','xwide'); exportDialog(LAST_EXPORT); }
   if (a==='dueit') return dueIt();
   if (a==='usb'){ cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#mbox').classList.remove('wide'); const L=LAST_EXPORT; return jobPrepare(L.params, L.g, L.matName); }
+  if (a==='dl' && !libera('gcode')) return travado('gcode');
   if (a==='dl'){ const res=PV.res; evento('exportou', {formato:'gcode', maquina:maqNome(), material:LAST_EXPORT?LAST_EXPORT.matName:''}); cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; closeModal(); window.TALHA_LAST_GCODE=[[res.name,res.text]]; await offerGcode(res.name, res.text); }
 });
 document.addEventListener('input', e=>{ if(!PV.P) return; if(e.target.id==='pvR'){ PV.t=PV.P.total*(+e.target.value)/1000; if(PV.playing){ PV.playing=false; cancelAnimationFrame(PV.raf); setPlayIcon(); } drawPreview(); } });
@@ -3930,8 +3945,8 @@ function exportDialog(restore){
        <p class="note" id="exArea">${areaNote(mc)}</p>
     </div>
    </div>
-   <div class="mfoot"><button class="btn" data-m="close">Cancelar</button><button class="btn" data-m="exquote" id="exQuote" ${isPadrao(mc)?'disabled title="Disponível para as máquinas Due"':'title="Custo e preço de venda de cada peça"'}>Orçamento</button><button class="btn" data-m="expv" id="exPv" ${mc==='padrao'?'disabled title="Disponível para as máquinas Due"':EX_DIV?'disabled title="Peças de materiais diferentes"':''}>Pré-visualizar</button><button class="btn" data-m="exgo" id="exSvg" ${EX_DIV?'disabled':''} title="${EX_DIV?'Peças de materiais diferentes':isPadrao(mc)?'Baixa o SVG para outros programas de corte':'Baixa o SVG com as camadas da Due, para abrir no Due Studio'}">${icon(IC.exportar)}Exportar SVG</button><button class="btn send" data-m="exsend" id="exGo" ${isPadrao(mc)?'disabled title="Disponível para as máquinas Due"':EX_DIV?'disabled title="Peças de materiais diferentes"':!USB.port?'disabled title="Conecte a máquina para enviar"':'title="Gera o G-code e já manda para a máquina conectada"'}>${ICO_ENVIAR}Enviar</button></div>`;
-  $('#modal').hidden=false;
+   <div class="mfoot"><button class="btn" data-m="close">Cancelar</button><button class="btn" data-m="exquote" id="exQuote" ${isPadrao(mc)?'disabled title="Disponível para as máquinas Due"':'title="Custo e preço de venda de cada peça"'}>Orçamento</button><button class="btn" data-m="expv" id="exPv" ${mc==='padrao'?'disabled title="Disponível para as máquinas Due"':EX_DIV?'disabled title="Peças de materiais diferentes"':''}>Pré-visualizar</button><button class="btn" data-m="exgo" id="exSvg" ${EX_DIV&&libera('svgDue')?'disabled':''} title="${!libera('svgDue')?'Baixa o SVG para outros programas. O SVG com as camadas da Due faz parte dos planos Básico e Total':EX_DIV?'Peças de materiais diferentes':isPadrao(mc)?'Baixa o SVG para outros programas de corte':'Baixa o SVG com as camadas da Due, para abrir no Due Studio'}">${icon(IC.exportar)}Exportar SVG</button><button class="btn send" data-m="exsend" id="exGo" ${isPadrao(mc)?'disabled title="Disponível para as máquinas Due"':EX_DIV?'disabled title="Peças de materiais diferentes"':!USB.port?'disabled title="Conecte a máquina para enviar"':'title="Gera o G-code e já manda para a máquina conectada"'}>${ICO_ENVIAR}Enviar</button></div>`;
+  $('#modal').hidden=false; travasEx();
   if (EX_DIV){ $$('#exMatTbl input').forEach(i=>{ i.value=''; i.disabled=true; }); $$('#exMatTbl .volta').forEach(b=>b.remove()); }
   else if(!isPadrao(mc)){ exNote(); updResTimes(); }
 }
@@ -3973,6 +3988,10 @@ document.addEventListener('click', async e=>{
     salvarAjuste(mc, mat.id, null); exShowMat(); return toast(`Salvo como padrão de “${mat.name}” na ${MACHINES[mc].name}`); }
   if (m==='cfgopen'){ saveExportPref(); const mc=$('#exMach').value; return machinesDialog({mc: isPadrao(mc)?(CONTA?DEF_DUE():'dueflow'):mc, mat:$('#exMat').value, back:'export'}); }
   if (m==='exgo' || m==='expv' || m==='exusb' || m==='exquote' || m==='exsend'){ const mc=$('#exMach').value;
+    if (m==='exquote' && !libera('orcamento')) return travado('orcamento');
+    if ((m==='exsend' || m==='exusb') && !libera('envio')) return travado('envio');
+    // Talha Grátis: o Exportar SVG baixa o SVG comum (sem as camadas da Due)
+    if (m==='exgo' && !libera('svgDue')){ saveExportPref(); evento('exportou', {formato:'svg', maquina:maqNome(mc)}); closeModal(); const svg=buildSVG(); return offerDownload('talha-corte.svg', svg, svg); }
     if (isPadrao(mc)){ saveExportPref(); if (m!=='exgo') return; evento('exportou', {formato:'svg', maquina:maqNome(mc)}); closeModal(); const svg=buildSVG(); return offerDownload('talha-corte.svg', svg, svg); }
     if (EX_DIV){ if (m!=='exquote') return; const g=readG(); g.machine=mc; saveExportPref(); LAST_EXPORT=null;
       evento('exportou', {formato:'orcamento', maquina:maqNome(mc), material:'diversos'}); return busy(()=>quoteDialog(null, g, null)); }
@@ -4066,7 +4085,7 @@ function computeQuote(Q){
 function faltaValores(params){ const by=collectByOp(); return ['cut','score','engrave'].filter(op=> (op==='score' ? (by.score.length || by.engrave.some(l=>!isClosedItem(l))) : op==='engrave' ? by.engrave.some(isClosedItem) : by.cut.length) && (params[op][0]==null || params[op][1]==null)); }
 // Orçamento direto da barra (0.36.0, decisões do Enoque): máquina ativa e material dos objetos; sem material definido,
 // o último escolhido no Enviar. Desligado na Laser padrão. O Voltar fecha a janela.
-function abrirOrcamento(){ const mc=maquinaAtiva(); if (isPadrao(mc)) return toast('O Orçamento está disponível para as máquinas Due');
+function abrirOrcamento(){ if (!libera('orcamento')) return travado('orcamento'); const mc=maquinaAtiva(); if (isPadrao(mc)) return toast('O Orçamento está disponível para as máquinas Due');
   if (CONTA && precisaMaquina()) return myMachinesDialog({}); if (!exportItems().length) return toast('A prancha está vazia');
   let pref={}; try{ pref=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); }catch(e){}
   let g=Object.assign({passCut:1, passScore:1, res:10, rotary:false, order:'piece', overscan:'auto'}, pref.g||{}, {machine:mc}); g=gComChapa(g);
@@ -4402,9 +4421,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.39.5';
+const TALHA_RELEASE='0.40.0';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.04-2159', TALHA_BUILD='04/12/2026 às 21:59';
+const TALHA_VERSION='2026.12.05-1200', TALHA_BUILD='05/12/2026 às 12:00';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -5304,6 +5323,48 @@ async function atualIniciar(){
   DESKTOP.atualiza.aoProgramaNovo(d=>atualAviso('programa', d));
   const e=await DESKTOP.atualiza.estado().catch(()=>null); if (e){ atualAviso('editor', e.editor); if (e.programa) atualAviso('programa', e.programa); }
   DESKTOP.atualiza.pronto(TALHA_RELEASE).catch(()=>{}); }
+
+/* ---------- Planos da conta (0.40.0) ---------- */
+// Talha Grátis (decisões do Enoque, 05/12/2026): sem envio para a máquina, sem orçamento, só o SVG comum e até 10 modelos no total.
+// Talha Básico: o app completo. Talha Total: app e Talha Desktop. O plano vem do servidor (TALHA_CONTA.plano) e é conferido
+// de novo a cada 10 minutos e ao voltar para a janela. Os botões continuam visíveis com um cadeado; o clique explica e leva aos planos.
+// Um trabalho em andamento na máquina vai até o fim; só o próximo envio fica bloqueado. Sem CONTA (site), tudo liberado.
+const plano=()=> (CONTA && CONTA.plano) || null;
+function libera(rec){ const p=plano(); if (!p) return true;
+  if (rec==='envio') return !!p.envio; if (rec==='orcamento') return !!p.orcamento;
+  if (rec==='gcode') return (p.exportar||[]).includes('gcode'); if (rec==='svgDue') return (p.exportar||[]).includes('svg-due');
+  return true; }
+const modeloLivre=()=>{ const m=(plano()||{}).modelos; return !m || m.usados<m.limite; };
+function modelosNota(){ const m=(plano()||{}).modelos; if (!m) return '';
+  return `<span class="note mnota" title="O Talha Grátis permite ${m.limite} modelos prontos">${m.usados} de ${m.limite} modelos usados</span>`; }
+// conta o modelo no servidor antes de pô-lo na prancha (Talha Grátis); nos planos pagos responde na hora
+async function modeloConta(id){ if (!CONTA || !(plano()||{}).modelos) return true;
+  try{ const r=await fetch('/api/modelos/'+encodeURIComponent(id)+'/criar',{method:'POST',headers:{'Content-Type':'application/json','X-Talha':'1'},body:'{}'});
+    const d=await r.json().catch(()=>({})); if (d.modelos) CONTA.plano.modelos=d.modelos;
+    if (r.status===401) { sessaoFim(d); return false; }
+    return r.ok; }catch(e){ toast('Sem conexão com o servidor. Tente de novo.'); return false; } }
+const TRAVA={
+  envio:['Enviar para a máquina','Conectar a máquina e enviar os trabalhos pelo USB ou pelo Wi-Fi faz parte dos planos Talha Básico e Talha Total.'],
+  orcamento:['Orçamento','O orçamento, com o custo e o preço de venda de cada peça e a planilha do Excel, faz parte dos planos Talha Básico e Talha Total.'],
+  gcode:['G-code','Baixar o G-code faz parte dos planos Talha Básico e Talha Total. No Talha Grátis você exporta o SVG em Enviar/Exportar.'],
+  svgDue:['SVG da Due','O SVG com as camadas da Due faz parte dos planos Talha Básico e Talha Total.'],
+  modelos:['Modelos prontos','Você já usou os 10 modelos prontos do Talha Grátis. Nos planos Talha Básico e Talha Total os modelos são à vontade.'] };
+function travado(rec){ const [tit, txt]=TRAVA[rec]||TRAVA.envio; const p=plano();
+  const acabou = p && p.acabou ? `<p class="note">${p.acabou.origem==='teste'?'O seu teste do Talha Total acabou':'O seu plano anterior acabou'} e a conta está no Talha Grátis. Os seus projetos, máquinas e materiais continuam guardados.</p>` : '';
+  janela(`<h2 class="trava-h">${icon(IC.cadeado)}${esc(tit)}</h2><p>${txt}</p>${acabou}
+    <div class="mfoot"><button class="btn" data-m="close">Fechar</button><button class="btn go" data-plano="ver">Ver os planos</button></div>`); }
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-plano]'); if (!b) return;
+  if (b.dataset.plano==='ver'){ closeModal(); window.open('/planos','_blank'); } });
+// na janela Enviar/Exportar: Orçamento e Enviar com cadeado (clicáveis, explicam); Exportar SVG baixa o SVG comum
+function travasEx(){ const q=$('#exQuote'), g=$('#exGo');
+  if (q && !libera('orcamento') && !q.classList.contains('trava')){ q.classList.add('trava'); q.disabled=false; q.title='Orçamento · disponível nos planos Básico e Total'; }
+  if (g && !libera('envio')){ if (!g.classList.contains('trava')) g.classList.add('trava'); if (g.disabled){ g.disabled=false; } g.title='Enviar para a máquina · disponível nos planos Básico e Total'; } }
+// confere o plano no servidor (plano vencido, cortesia dada ou tirada) e refaz os botões
+async function planoAtualiza(){ if (!CONTA || document.hidden) return;
+  try{ const r=await fetch('/api/plano'); if (!r.ok) return; const d=await r.json(); if (!d.plano) return;
+    const antes=JSON.stringify(CONTA.plano); CONTA.plano=d.plano; if (antes===JSON.stringify(d.plano)) return;
+    connBtnUI(); sendBtnUI(); }catch(e){} }
+if (CONTA){ setInterval(planoAtualiza, 10*60e3); addEventListener('focus', planoAtualiza); }
 
 /* ---------- Atividades da conta (0.34.0) ---------- */
 // Só com CONTA. Vão em lotes para POST /api/eventos (painel da conta na área administrativa). Sem desenhos: só números e nomes
