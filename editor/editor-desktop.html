@@ -3411,21 +3411,34 @@ async function wifiProcurar(op={}){ if(WIFI.buscando) return; const k=maquinaAti
   const vigia=setInterval(()=>{ if (daJanela && !naJanela()) wifiPararProcura(); }, 150);
   try{
     if (/^\d{1,3}(\.\d{1,3}){3}$/.test(campo) && campo!==op.pular){ wifiNota(`Procurando em ${esc(campo)}…`); if(await wifiSondar(campo, 4000, vivo) && !WIFI.cancelar) achou=campo; }
-    // no programa: primeiro pelo nome que a Due anuncia na rede (mDNS)
+    // no programa (0.43.3, regra do Enoque): o endereço digitado, o nome que a Due anuncia (mDNS), o último endereço em que conectou
+    // e só então as redes do computador, a do Wi-Fi primeiro, sem as virtuais; a nota diz em que rede está procurando
     if (!achou && !WIFI.cancelar && PROG){ wifiNota('Procurando <b>dueflow.local</b>…'); const ipn=await DESKTOP.rede.procurarNome('dueflow.local').catch(()=>null);
       if (ipn && ipn!==op.pular && ipn!==campo && !WIFI.cancelar && await wifiSondar(ipn, 4000, vivo) && !WIFI.cancelar){ achou=ipn; porNome=true; } }
-    // no programa, só as redes do computador (ele sabe o próprio endereço)
-    if (!achou && !WIFI.cancelar && PROG){ const ifs=await DESKTOP.rede.interfaces().catch(()=>[]); redesPc=[...new Set((ifs||[]).map(x=>(String(x.ip).match(/^(\d+\.\d+\.\d+)\./)||[])[1]).filter(Boolean))]; }
-    if (!achou && !WIFI.cancelar){
-      // começa pela rede do último endereço em que conectou (o DHCP costuma dar à máquina um endereço novo na mesma rede), dos vizinhos dele para longe (0.25.1, pedido do Enoque)
-      const rede=ip=>{ const m=(ip||'').match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})(\.|$)/); return m && m[1]!=='10.3.3' ? m[1] : null; };
-      const ultS=conexaoDe(k).ipOk||'', ult=(!redesPc.length || redesPc.includes(rede(ultS)||'')) ? ultS : '', r0=rede(ult)||rede(campo), redes=[];
-      (redesPc.length ? [rede(campo), ...redesPc] : [rede(campo),'192.168.0','192.168.1']).forEach(r=>{ if(r && r!==r0 && !redes.includes(r)) redes.push(r); });
+    const ultS=conexaoDe(k).ipOk||'';
+    if (!achou && !WIFI.cancelar && PROG && ipValido(ultS) && ultS!==campo && ultS!==op.pular){ wifiNota(`Procurando no último endereço, ${esc(ultS)}…`); if(await wifiSondar(ultS, 4000, vivo) && !WIFI.cancelar) achou=ultS; }
+    const rede=ip=>{ const m=(ip||'').match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})(\.|$)/); return m && m[1]!=='10.3.3' ? m[1] : null; };
+    const ehWifi=x=>/wi-?fi|wlan|wireless|^wl/i.test((x.rotulo||'')+' '+(x.nome||''));
+    let grupos=[];   // [{rede, nome, alvos}]
+    if (!achou && !WIFI.cancelar && PROG){ const ifs=((await DESKTOP.rede.interfaces().catch(()=>[]))||[]).slice().sort((a,b)=>ehWifi(b)-ehWifi(a));
+      const ja=new Set([campo, ultS]);
+      for (const x of ifs){ const r=(String(x.ip).match(/^(\d+\.\d+\.\d+)\./)||[])[1]; if(!r || grupos.some(g=>g.rede===r)) continue; redesPc.push(r);
+        const meu=+String(x.ip).split('.')[3], base=rede(ultS)===r ? +ultS.split('.')[3] : 0, alvos=[];
+        const ord = base ? Array.from({length:254},(_,i)=>i+1).sort((p,q)=>Math.abs(p-base)-Math.abs(q-base)||p-q) : wifiOrdem();
+        ord.forEach(i=>{ const a=`${r}.${i}`; if(i!==meu && !ja.has(a)){ ja.add(a); alvos.push(a); } });
+        grupos.push({rede:r, nome:x.rotulo||x.nome||'', alvos}); } }
+    else if (!achou && !WIFI.cancelar){
+      // no navegador (sem saber a rede do computador): a rede do último endereço, dos vizinhos dele para longe (0.25.1), a do campo, 10.3.3.1, 192.168.0 e 192.168.1
+      const ult=ultS, r0=rede(ult)||rede(campo), redes=[];
+      [rede(campo),'192.168.0','192.168.1'].forEach(r=>{ if(r && r!==r0 && !redes.includes(r)) redes.push(r); });
       const alvos=[], ja=new Set([campo]), poe=a=>{ if(!ja.has(a)){ ja.add(a); alvos.push(a); } };
       if (r0){ const base=+((rede(ult)?ult:campo).split('.')[3])||100, ns=[]; for(let i=1;i<=254;i++) ns.push(i); ns.sort((a,b)=>Math.abs(a-base)-Math.abs(b-base)||a-b); ns.forEach(i=>poe(`${r0}.${i}`)); }
-      if (!redesPc.length || redesPc.includes('10.3.3')) poe('10.3.3.1'); const ord=wifiOrdem(); for(const i of ord) for(const r of redes) poe(`${r}.${i}`);
-      let i=0, feitos=0; const N=32;
-      const barra=()=>wifiNota(`${op.pular?`Não encontrei a máquina em <b>${esc(op.pular)}</b>. `:''}Procurando a máquina na rede… ${feitos} de ${alvos.length} endereços<div class="wbar" data-wifibar><i style="width:${Math.round(100*feitos/alvos.length)}%"></i></div>`); barra();
+      poe('10.3.3.1'); const ord=wifiOrdem(); for(const i of ord) for(const r of redes) poe(`${r}.${i}`);
+      grupos=[{rede:'', nome:'', alvos}]; }
+    for (const g of grupos){ if (achou || WIFI.cancelar) break;
+      const alvos=g.alvos; let i=0, feitos=0; const N=32;
+      const onde = g.rede ? `na rede <b>${esc(g.rede)}.x</b>${g.nome?` (${esc(g.nome)})`:''}` : 'na rede';
+      const barra=()=>wifiNota(`${op.pular?`Não encontrei a máquina em <b>${esc(op.pular)}</b>. `:''}Procurando a máquina ${onde}… ${feitos} de ${alvos.length} endereços<div class="wbar" data-wifibar><i style="width:${Math.round(100*feitos/Math.max(1,alvos.length))}%"></i></div>`); barra();
       const trab=async()=>{ while(!achou && !WIFI.cancelar && i<alvos.length){ const ip=alvos[i++]; const ok=await wifiSondar(ip, 4000, vivo); feitos++; if(ok && !achou && !WIFI.cancelar){ achou=ip; vivo.forEach(f=>f()); }
         if(feitos%4===0 && !achou && !WIFI.cancelar) barra(); } };
       await Promise.all(Array.from({length:N}, trab)); }
@@ -4457,9 +4470,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.43.2';
+const TALHA_RELEASE='0.43.3';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.06-1657', TALHA_BUILD='06/12/2026 às 16:57';
+const TALHA_VERSION='2026.12.06-1708', TALHA_BUILD='06/12/2026 às 17:08';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
