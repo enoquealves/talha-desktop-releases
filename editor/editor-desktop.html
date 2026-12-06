@@ -45,6 +45,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nivel-menu button{display:flex;align-items:center;justify-content:center;border:0;background:none;padding:6px;border-radius:7px;cursor:pointer;font:500 13px Inter;color:var(--ink)}.nivel-menu button:hover{background:var(--trilho)}.nivel-menu button.on{background:var(--trilho)}
 .nivel-menu i{width:24px;height:24px;border-radius:4px;border:1px solid rgba(0,0,0,.08)}.nivel-menu em{margin-left:auto;font-style:normal;color:var(--muted);font-size:12px}
 .enc-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px;background:var(--suave)}
+.cel.calibrado .field,.cel.calibrado .volta{display:none}
+.cel.calibrado::after{content:"Calibrado";display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:8px;background:var(--accent-soft);color:var(--accent-forte);font-size:12px;font-weight:600}
+.aviso-cal{margin:8px 0;padding:7px 10px;border-radius:8px;background:#fdf3e1;border:1px solid #ecd3a6;color:#6b4a12;font-size:12px}
+.cal-tela{display:flex;gap:3px;margin-top:12px}.cal-tela span{flex:1;height:30px;border-radius:4px;font:600 11px Inter;display:flex;align-items:flex-start;justify-content:center;padding-top:2px;position:relative;border:1px solid transparent}.cal-tela span.on{border-color:var(--ink)}.cal-tela i{position:absolute;bottom:-15px;font:500 10px Inter;color:var(--muted);font-style:normal}.cal-link{font-size:12px}.cal-fila{flex-wrap:nowrap;gap:3px}.cal-fila .enc-n{min-width:0;flex:1;padding:0}.cal-erro{color:#b42318}
 .enc-passos{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.5;color:var(--ink)}.enc-passos li{margin:3px 0}
 .enc-fila{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px}.enc-n{min-width:34px;height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;font:600 13px Inter;cursor:pointer}.enc-n.nenhum{padding:0 10px;font-weight:500;color:var(--muted)}.enc-n.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .ch-ativa{border:1px solid var(--line);background:var(--suave);border-radius:10px;padding:10px 12px;margin-top:8px}.ch-tag{display:inline-block;background:#7c4a1e;color:#fff;font:700 12px Inter;border-radius:4px;padding:3px 8px;letter-spacing:.03em}
@@ -666,7 +670,7 @@ function toOrigin(){ // leva a seleção para 0,0 (canto de cima à esquerda da 
   if (!S.sel.length) return toast('Selecione um objeto para levar à origem');
   const b=S.sel.reduce((r,i)=>r?r.unite(i.bounds):i.bounds.clone(), null); if (Math.abs(b.left)<1e-6 && Math.abs(b.top)<1e-6) return;
   const d=new Point(-b.left,-b.top); S.sel.forEach(i=>i.translate(d)); commit(); refresh(); }
-function closeModal(){ if (SIMP) simpRestaurar(); if (CONTA && precisaMaquina() && $('#mmJanela')) return; if ($('#scJanela') && SELCH){ SELCH=null; return voltarEncaixar(); } const back = PICK && PICK.back; if (back) PICK.back=null; if (TD && !back) { clearTimeout(TD.timer); TD=null; } cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#modal').hidden=true; $('#mbox').classList.remove('wide','xwide'); PICK=null; if(pickObs){ pickObs.disconnect(); pickObs=null; } if(back) back(); }
+function closeModal(){ if (CALW && calFechar()) return; if (SIMP) simpRestaurar(); if (CONTA && precisaMaquina() && $('#mmJanela')) return; if ($('#scJanela') && SELCH){ SELCH=null; return voltarEncaixar(); } const back = PICK && PICK.back; if (back) PICK.back=null; if (TD && !back) { clearTimeout(TD.timer); TD=null; } cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#modal').hidden=true; $('#mbox').classList.remove('wide','xwide'); PICK=null; if(pickObs){ pickObs.disconnect(); pickObs=null; } if(back) back(); }
 
 /* ---------- Estilo por operação ---------- */
 /* Níveis de gravação: 16 (o mais escuro) até 1 (o mais claro, S 60). O nível fica no mesmo objeto que guarda a operação Gravar
@@ -675,7 +679,15 @@ function closeModal(){ if (SIMP) simpRestaurar(); if (CONTA && precisaMaquina() 
    Os níveis ficam em proporção entre o piso e o topo: S(n) = 60 × (topo/60)^((n−1)/15). */
 const NIV_N=16, NIV_PISO=60;
 const topoGravar = p => Math.max(NIV_PISO, Math.min(1000, Math.round(NIV_PISO + 34*(+p||0))));
-const sNivel = (n, topo) => Math.round(NIV_PISO*Math.pow(Math.max(NIV_PISO, topo)/NIV_PISO, (n-1)/(NIV_N-1)));
+/* Escala de Gravar (0.42.0): {piso, topo, g} em S. Sem calibração, piso 60, topo da potência (topoGravar) e g 1, a mesma conta de antes.
+   Com a calibração do material, piso, topo e g vêm do teste; g faz o quadrado escolhido como cinza médio cair no meio da escala.
+   S(k) = exp(ln piso + (ln topo − ln piso) × k^g), com k de 0 (nível 1, mais claro) a 1 (nível 16, preto).
+   Onde a conta antiga recebia o topo (um número), as funções aceitam o número ou a escala. */
+const escDe = x => (x && typeof x==='object') ? x : {piso:NIV_PISO, topo:Math.max(NIV_PISO, +x||NIV_PISO), g:1};
+const sEsc = (x, k) => { const e=escDe(x); k=Math.max(0, Math.min(1, k)); if (!(e.topo>e.piso)) return Math.round(e.topo);
+  return Math.round(Math.exp(Math.log(e.piso)+(Math.log(e.topo)-Math.log(e.piso))*Math.pow(k, e.g||1))); };
+const sNivel = (n, topo) => sEsc(topo, (n-1)/(NIV_N-1));
+const escTopo = x => escDe(x).topo;
 // conversão da Due (Due Studio): S = 8,9 × % + 110, e abaixo de 1%, S = 118,9 × %. potDue é o inverso, com duas casas
 const sDue = p => p>=1 ? 8.9*p+110 : 118.9*p;
 const potDue = S => Math.round((S>=118.9 ? (S-110)/8.9 : S/118.9)*100)/100;
@@ -690,7 +702,7 @@ const NIVEIS={}; for (let n=1;n<=NIV_N;n++){ const g=255-Math.round(n*255/NIV_N)
    ao preto (topo da potência de Gravar), em proporção, como os 16 níveis, só que contínuo. */
 const isImagem = it => !!(it && it.className==='Raster' && it.data && it.data.type==='imagem');
 const IMG_ORIG = new WeakMap();      // raster → ImageData do original em cinza
-const sDoTom = (t, topo, semCorte) => { const d=1-t/255; if (!semCorte && d<0.5/NIV_N) return 0; const k=Math.max(0, Math.min(1, (d*NIV_N-1)/(NIV_N-1))); return Math.round(NIV_PISO*Math.pow(Math.max(NIV_PISO,topo)/NIV_PISO, k)); };
+const sDoTom = (t, topo, semCorte) => { const d=1-t/255; if (!semCorte && d<0.5/NIV_N) return 0; const k=Math.max(0, Math.min(1, (d*NIV_N-1)/(NIV_N-1))); return sEsc(topo, k); };
 function cinzaDeCanvas(cv){ const ctx=cv.getContext('2d'), id=ctx.getImageData(0,0,cv.width,cv.height), d=id.data;
   for (let i=0;i<d.length;i+=4){ const a=d[i+3]/255, L=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2], v=Math.round(L*a+255*(1-a)); d[i]=d[i+1]=d[i+2]=v; d[i+3]=255; }
   ctx.putImageData(id,0,0); return cv; }
@@ -707,9 +719,9 @@ async function aplicarAjustes(r){ const orig=await carregarOriginal(r); const md
   trocarImagem(r, img); r.smoothing = modoBin(md) ? 'high' : 'low'; r.data._v=(r.data._v||0)+1; }
 // canvas com o S de cada pixel: vermelho = S/4, azul = resto × 85; transparente onde não grava
 const IMG_S = new WeakMap();
-function canvasS(r, topo, res){ const md=modoDe(r), bin=modoBin(md); const key=[topo, r.data._v||0, r.width+'x'+r.height, bin?res+JSON.stringify(md):md.branco].join('|'), c=IMG_S.get(r); if(c && c.key===key) return c.cv;
+function canvasS(r, topo, res){ const md=modoDe(r), bin=modoBin(md); const key=[JSON.stringify(escDe(topo)), r.data._v||0, r.width+'x'+r.height, bin?res+JSON.stringify(md):md.branco].join('|'), c=IMG_S.get(r); if(c && c.key===key) return c.cv;
   const cv=document.createElement('canvas'); const ctx=cv.getContext('2d');
-  if (bin){ const gr=gradeModo(r, res||resPreview(r)); cv.width=gr.w; cv.height=gr.h; const id=ctx.createImageData(gr.w,gr.h), d=id.data, S=Math.round(topo);
+  if (bin){ const gr=gradeModo(r, res||resPreview(r)); cv.width=gr.w; cv.height=gr.h; const id=ctx.createImageData(gr.w,gr.h), d=id.data, S=Math.round(escTopo(topo));
     for (let i=0;i<gr.bit.length;i++){ if(!gr.bit[i]) continue; const o=i*4; d[o]=S>>2; d[o+2]=(S&3)*85; d[o+3]=255; } ctx.putImageData(id,0,0); }
   else { const w=r.width, h=r.height; cv.width=w; cv.height=h; const src=r.getImageData(new Rectangle(0,0,w,h)).data, id=ctx.createImageData(w,h), d=id.data;
     for (let i=0;i<src.length;i+=4){ const S= src[i]>=md.branco ? 0 : sDoTom(src[i], topo, true); if(!S){ d[i+3]=0; continue; } d[i]=S>>2; d[i+1]=0; d[i+2]=(S&3)*85; d[i+3]=255; }
@@ -820,6 +832,10 @@ async function imgDescortar(r){ const rc=r.data.recorte, src=r.data.srcInteira; 
 function novaImagem(cv, mmPorPx, nome){ const r=new paper.Raster({image:cv, insert:false}); r.data={type:'imagem', op:'engrave', nivel:NIV_N, src:cv.toDataURL('image/png'), aj:{b:0,c:0,inv:false}, name:nome||'Imagem'};
   r.scale(mmPorPx); return r; }
 function potGravarOf(it){ for (let p=it; p && !(p instanceof Layer); p=p.parent) if (p.data && p.data.potGravar!=null) return p.data.potGravar; return null; }
+// S fixo de um objeto: cada quadrado da régua da calibração (0.42.0) grava num S próprio, qualquer que seja o material
+function sGravarOf(it){ for (let p=it; p && !(p instanceof Layer); p=p.parent) if (p.data && p.data.sGravar!=null) return p.data.sGravar; return null; }
+// escala de Gravar de uma folha: S fixo (régua da calibração), potência própria (régua antiga do Testar níveis), calibração do material ou a potência de Gravar
+const escFolha = (l, power, cal) => l.data.sGravar!=null ? {piso:l.data.sGravar, topo:l.data.sGravar, g:1} : l.data.potGravar!=null ? topoGravar(l.data.potGravar) : (cal || topoGravar(power));
 /* Resolução própria da gravação (0.16.0): data.res (linhas por mm) no objeto ou num grupo acima; sem ela vale a Geral, definida no envio */
 function resOf(it){ for (let p=it; p && !(p instanceof Layer); p=p.parent) if (p.data && p.data.res) return p.data.res; return null; }
 function resDe(items){ const set=new Set(); items.forEach(i=>leavesOf(i).forEach(l=>{ if(opOf(l)==='engrave' || l.data._img) set.add(l.data.res||0); })); return set; }
@@ -833,7 +849,7 @@ const MODO_NOTA={tons:'Grava em 256 tons de cinza, mudando a potência ponto a p
   pb:'Cada ponto grava com a potência cheia ou não grava, conforme seja mais escuro ou mais claro que o limiar.',
   pont:'Pontos com a potência cheia, espalhados para formar os tons. Funciona em quase todo material.',
   ord:'Pontos com a potência cheia num padrão regular, em grade.', meio:'Pontos de tamanhos diferentes numa grade inclinada, como em jornal.'};
-const MODO_DICA={tons:'Funciona melhor em madeiras claras, que escurecem aos poucos conforme a potência. Use o Testar níveis do material para acertar a potência de Gravar. Em acrílico e em materiais que só marcam ou não marcam, prefira um modo de pontos.',
+const MODO_DICA={tons:'Funciona melhor em madeiras claras, que escurecem aos poucos conforme a potência. Use a Calibração da gravação do material para acertar os tons. Em acrílico e em materiais que só marcam ou não marcam, prefira um modo de pontos.',
   pb:'Bom para logotipos, desenhos a traço e textos. Em fotos, os meios-tons somem. Se faltar ou sobrar preto, ajuste o Limiar ou o Contraste.',
   pont:'Para fotos. Comece com a resolução Média (10 linhas/mm). Se a foto sair escura demais, os pontos estão se juntando, e vale baixar a resolução ou clarear com o Brilho. Atkinson deixa os claros mais limpos e dá mais contraste.',
   ord:'Bom para áreas grandes de um mesmo tom e para uma textura regular, de propósito. A matriz 8 × 8 dá mais tons. Use a resolução Média ou mais baixa.',
@@ -880,7 +896,7 @@ document.addEventListener('change', e=>{ if(e.target.id!=='matSel') return; if(!
 // Indefinido e material padrão (0.38.0, decisões do Enoque): toda peça de topo tem a chave data.matNome ('' = Indefinido).
 // Peça nova (sem a chave) recebe no commit o material padrão da prancha (S.matPadrao) ou fica Indefinido. Duplicar, Clonar e
 // Colar copiam o data, então mantêm o material. A máquina guarda um padrão para pranchas novas (talha.matPadraoMaq).
-let MAT_NOVO;   // material forçado para as peças novas do próximo commit (Testar encaixe, Testar níveis)
+let MAT_NOVO;   // material forçado para as peças novas do próximo commit (Testar encaixe, régua e conferência da calibração)
 function matNovos(){ const pd = MAT_NOVO!==undefined ? MAT_NOVO : (S.matPadrao||''); mainLayer.children.forEach(it=>{ if (it.data && !('matNome' in it.data)) it.data.matNome=pd; }); }
 const matPadraoMaq = mc => { try{ return (JSON.parse(localStorage.getItem('talha.matPadraoMaq')||'{}'))[mc]||null; }catch(e){ return null; } };
 function salvarMatPadraoMaq(mc, nome){ let o={}; try{ o=JSON.parse(localStorage.getItem('talha.matPadraoMaq')||'{}'); }catch(e){} if (nome) o[mc]=nome; else delete o[mc]; try{ localStorage.setItem('talha.matPadraoMaq', JSON.stringify(o)); }catch(e){} }
@@ -960,11 +976,11 @@ function leavesOf(item){
     if (!it.visible) return;
     if (it instanceof Group){ it.children.forEach(rec); return; }
     if (isImagem(it)){ const M=matrizImagem(it), w=it.width, h=it.height; const c=new Path({segments:[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]], closed:true, insert:false}); c.transform(M);
-      c.data={op:'engrave', nivel:NIV_N, potGravar:potGravarOf(it), res:resOf(it), _z:pilhaDe(it), _img:it, name:it.data.name}; out.push(c); return; }
+      c.data={op:'engrave', nivel:NIV_N, potGravar:potGravarOf(it), sGravar:sGravarOf(it), res:resOf(it), _z:pilhaDe(it), _img:it, name:it.data.name}; out.push(c); return; }
     if (it instanceof Path || it instanceof CompoundPath){
       if (it.data && it.data.placeholder) return;
       const c = it.clone({insert:false}); c.transform(globalMatrixOf(it));
-      c.data = Object.assign({}, it.data, {op:opOf(it), nivel:nivelOf(it), potGravar:potGravarOf(it), res:resOf(it), _z:pilhaDe(it)}); out.push(c);
+      c.data = Object.assign({}, it.data, {op:opOf(it), nivel:nivelOf(it), potGravar:potGravarOf(it), sGravar:sGravarOf(it), res:resOf(it), _z:pilhaDe(it)}); out.push(c);
     }
   };
   rec(item); return out;
@@ -974,7 +990,7 @@ function pilhaDe(it){ const p=[]; for(let q=it; q && q.parent && !(q instanceof 
 const pilhaCmp = (a,b) => { a=a||[]; b=b||[]; for (let i=0;i<Math.max(a.length,b.length);i++){ const x=a[i]??-1, y=b[i]??-1; if(x!==y) return x-y; } return 0; };
 // gravação em níveis: na área em comum vale o objeto de cima, então cada parte perde o que fica embaixo de outra de nível diferente.
 // Devolve a lista na mesma ordem, com null para o que ficou totalmente coberto.
-const chaveGrav = l => nivelOf(l)+'|'+(l.data.potGravar??'')+'|'+(l.data.res||'');
+const chaveGrav = l => nivelOf(l)+'|'+(l.data.potGravar??'')+'|'+(l.data.sGravar??'')+'|'+(l.data.res||'');
 function gravacaoEfetiva(ls, mesmaPeca){ if (new Set(ls.map(chaveGrav)).size<2) return ls;
   return ls.map(l=>{ if(!isClosedItem(l) || l.data._img) return l; const k=chaveGrav(l), acima=ls.filter(o=>o!==l && isClosedItem(o) && !o.data._img && chaveGrav(o)!==k && !(o.data._excl && o.data._excl===l.data._excl) && !(mesmaPeca && mesmaPeca(o,l)) && pilhaCmp(o.data._z, l.data._z)>0 && o.bounds.intersects(l.bounds));
     if (!acima.length) return l; const u=unionOf(acima); if(!u) return l; const r=l.subtract(u,{insert:false}); if(!r || Math.abs(r.area)<1e-6) return null; r.data=l.data; return r; }); }
@@ -2607,7 +2623,7 @@ function usbModel(){ const d=(USB.info.due||USB.info.version||'').toLowerCase();
 const USB_STATES={Idle:'Parada, pronta', Run:'Trabalhando', Hold:'Em pausa', Jog:'Movendo', Alarm:'Em alarme', Door:'Porta aberta', Check:'Modo de teste', Home:'Indo para a posição inicial', Sleep:'Em repouso'};
 // posição: decimal com ponto, para a vírgula ficar só como separador (ex.: 10.5, -42)
 const pos1 = v => { const r=Math.round(v*10)/10; return (Object.is(r,-0)?0:r).toString(); };
-function usbCard(){ { const cc=$('#chConn'); if(cc && cc.dataset.c!==String(!!USB.port)){ if(CHW) chapaPasso(); else if(CHA) alinharPasso(); } }
+function usbCard(){ { const cc=$('#chConn'); if(cc && cc.dataset.c!==String(!!USB.port)){ if(CHW) chapaPasso(); else if(CHA) alinharPasso(); else if(CALW && CALW.passo!==3) calPasso(); } }
   const c=$('#usbCard'); if(!c) return; const i=USB.info; const model=usbModel(); const st=i.state ? (USB_STATES[i.state.split(' ')[0]]||i.state) : '—';
   c.innerHTML=`<span>Conexão</span><b class="usb-state"><i class="usb-dot ${USB.port?'on':''}"></i>${USB.port?(USB.port.wifi?`Conectada pelo Wi-Fi · ${esc(USB.port.ip)}`:'Conectada pelo USB'):'Desconectada'}</b>
    <span>Máquina</span><b>${model?esc(model):(USB.port?'aguardando resposta…':'—')}</b>
@@ -2810,7 +2826,7 @@ function pvJobUI(){ const ub=$('#usbJob'); if(ub){ const mostra=JOB.active || (J
   const r=$('#pvR'), pl=$('#pvPlay'); if(r) r.disabled=JOB.active; if(pl) pl.disabled=JOB.active; updDueIt(); }
 function updDueIt(){ const b=$('#dueIt'); if(!b) return; const ok=!!USB.port && usbIdle() && !JOB.active && !waterLow() && !JOB.chapaAsk; b.disabled=!ok;
   const hint=$('#dueHint'); if(hint) hint.textContent = !USB.port ? 'Conecte a máquina para enviar' : JOB.active ? 'Trabalho em andamento' : waterLow() ? 'Nível da água baixo' : !usbIdle() ? 'A máquina precisa estar parada' : ''; }
-function jobProgressUI(){ const el=$('#jobProg'); if(!el) return;
+function jobProgressUI(){ { const cj=$('#calJob'); if(cj && JOB.active && !cj.firstElementChild) cj.innerHTML=jobCard(); } const el=$('#jobProg'); if(!el) return;
   if (el.dataset.envio){ const t=el.querySelector('[data-j=envt]'), pc=envPctTxt(); if(t) t.textContent=`${pc?pc+' de ':''}${WIFI_ARQ.slice(1)} · ${JOB.envKB||''} · ${fmtT((Date.now()-JOB.t0)/1000)}`;
     const bar=el.querySelector('[data-j=envbar]'); if (bar) bar.style.width=Math.round(100*(JOB.envPct||0))+'%'; return; } const tot=JOB.lines.length, pct=tot?JOB.acked/tot:0; const el2=(Date.now()-JOB.t0)/1000; const rem=Math.max(0, JOB.est*(1-pct));
   el.querySelector('.bar i').style.width=(pct*100).toFixed(1)+'%'; el.querySelector('[data-j=pct]').textContent=Math.floor(pct*100)+'%';
@@ -3469,7 +3485,7 @@ let DUE_SVG_CAMADAS=0, SVG_TEM_IMAGEM=false, SVG_TEM_RES=false, SVG_IMG_BIN=[];
 // imagem no SVG: os pixels ajustados, com a matriz da imagem (em mm)
 function imagemXML(r, extra=''){ const M=matrizImagem(r), w=r.width, h=r.height; const f=v=>Math.round(v*1e6)/1e6;
   return `<image${extra} x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" transform="matrix(${[M.a,M.b,M.c,M.d,M.tx,M.ty].map(f).join(' ')})" preserveAspectRatio="none" style="image-rendering:pixelated" href="${r.toDataURL()}"/>`; }
-function buildDueSVG(params){
+function buildDueSVG(params, cal){
   const by=collectByOp(); const {w,h}=S.board;
   // caminho aberto marcado como Gravar não tem área para preencher: vai para CONTORNO
   by.engrave = by.engrave.filter(l=>{ if(isClosedItem(l)) return true; by.score.push(l); return false; });
@@ -3477,7 +3493,7 @@ function buildDueSVG(params){
     return `    <path\n       fill-rule="${l.fillRule||'nonzero'}"\n       d="${l.pathData}"\n       id="path${n}"\n       inkscape:power="50"\n       inkscape:feed="50"\n       inkscape:engrave="0"\n       style="${style}" />`; };
   let layers='', li=0;
   // gravação em níveis: na área em comum vale o objeto de cima, então cada um perde o que fica embaixo de outro nível
-  const sGrav = l => sNivel(nivelOf(l), topoGravar(l.data.potGravar!=null ? l.data.potGravar : params.engrave[0]));
+  const sGrav = l => sNivel(nivelOf(l), escFolha(l, params.engrave[0], cal));
   const grav=gravacaoEfetiva(by.engrave).filter(Boolean).map(l=>({l, nv:nivelOf(l), sv:sGrav(l)}));
   const niveisUsados=[...new Set(grav.map(x=>x.sv))].sort((a,b)=>b-a); DUE_SVG_CAMADAS=niveisUsados.length; SVG_TEM_IMAGEM=grav.some(x=>x.l.data._img); SVG_IMG_BIN=grav.filter(x=>x.l.data._img).map(x=>x.l.data._img).filter(r=>modoBin(modoDe(r))); SVG_TEM_RES=grav.some(x=>x.l.data.res);
   for (const op of ['cut','score','engrave']){ if(!by[op].length) continue;
@@ -3578,7 +3594,7 @@ function rasterSection(w, leaves, power, speed, res, rot, ovs, fora){
   // o S de cada pixel vai pintado na cor: vermelho = S/4, azul = resto × 85; o verde diz se o pixel grava.
   // Pintados na ordem da pilha, o objeto de cima vence. S do nível: escala do Talha a partir da potência de Gravar.
   // Imagens são desenhadas pixel a pixel, cada um com o seu S (canvasS)
-  const topoDe = l => topoGravar(l.data.potGravar!=null ? l.data.potGravar : power);
+  const topoDe = l => escFolha(l, power, GC_CAL);
   // fora: gravações de outra resolução da mesma peça; pintadas de branco na ordem da pilha, para o de cima continuar valendo
   const FORA=new Set(fora||[]); const ord=leaves.concat(fora||[]).sort((a,b)=>pilhaCmp(a.data._z, b.data._z));
   const shapes=ord.map(l=> FORA.has(l) ? {p2:new Path2D(l.pathData), rule:l.fillRule==='evenodd'?'evenodd':'nonzero', branco:true} : l.data._img ? {img:l.data._img, M:matrizImagem(l.data._img), cv:canvasS(l.data._img, topoDe(l), res)}
@@ -3652,7 +3668,8 @@ function gcodeUnits(){
 function buildGcode(params, g, matName){ if(!g.xform) return buildGcodeBase(params, g, matName);
   const M=new paper.Matrix(...g.xform), its=exportItems(); its.forEach(i=>i.transform(M));
   try{ return buildGcodeBase(params, g, matName); } finally{ const I=M.inverted(); its.forEach(i=>i.transform(I)); } }
-function buildGcodeBase(params, g, matName){
+let GC_CAL=null;   // calibração da gravação do material do trabalho, enquanto o G-code é montado
+function buildGcodeBase(params, g, matName){ GC_CAL=CAL_FORCADA||calDoTrabalho(g.machine, matName);
   const units = gcodeUnits().map(u=>{ const by={cut:[], score:[], engrave:[]}; u.leaves.forEach(l=>{ const op=l.data.op||'cut'; (op==='engrave' && !isClosedItem(l) ? by.score : by[op]).push(l); }); by.u=u; return by; })
     .filter(by=>by.cut.length || by.score.length || by.engrave.length);
   // dentro de uma peça o raster já pinta na ordem da pilha (vale o de cima); entre peças diferentes, recorta aqui
@@ -3757,7 +3774,8 @@ function drawPreview(){
   // gravação: o tom vem da potência do trecho, comparada com a potência de Gravar do material (nível 5)
   const pw100 = (LAST_EXPORT && LAST_EXPORT.params && LAST_EXPORT.params.engrave && LAST_EXPORT.params.engrave[0]) || null;
   const sMax = P.segs.reduce((m,q)=> q.layer==='PREENCHIMENTO' && (q.s||0)>m ? q.s : m, 1);   // sem espalhar o array: num G-code grande estoura a pilha
-  const topoPv = pw100!=null ? topoGravar(pw100) : sMax;
+  const calPv = LAST_EXPORT && LAST_EXPORT.g ? calDoTrabalho(LAST_EXPORT.g.machine, LAST_EXPORT.matName) : null;
+  const topoPv = calPv || (pw100!=null ? topoGravar(pw100) : sMax);
   const sDe = n => sNivel(n, topoPv);
   const nivelS = sv => { let best=NIV_N, bd=1e9; for (const n in NIVEIS){ const dd=Math.abs(sv-sDe(n)); if(dd<bd){ bd=dd; best=+n; } } return best; };
   for (const n in NIVEIS) col['PREENCHIMENTO'+n]=NIVEIS[n].cor;
@@ -3889,8 +3907,10 @@ function marcarAlterados(attr, base, quem){ let algum=false; const fmtV=v=>v==nu
     const cel=i.closest('.cel'); cel.classList.toggle('alt', alt); cel.querySelector('.volta').title=`Voltar ${quem} (${fmtV(b)})`; if (alt) algum=true; });
   $$(`[data-${attr}]`).forEach(i=>{ const tr=i.closest('tr'); tr.querySelector('td b').classList.toggle('alt', !!tr.querySelector('.cel.alt')); });
   return algum; }
-function matTableEx(mat, over){ const val=(op,k)=>{ const v = over ? over[op][k] : (mat.p[op]||[])[k]; return v==null?'':v; };
-  return `<table class="duet"><thead><tr><th>Camada</th><th>Potência (%)</th><th title="Valor de velocidade da Due, não é porcentagem. 100 = 5005 mm/min na gravação e 5050 mm/min no corte; cada ponto a mais soma 50 mm/min. Máximo ${speedMax()} nesta máquina.">Velocidade</th></tr></thead><tbody>${LAYER_ROWS.map(([op,l,d])=>`<tr><td><b>${DUE_LAYERS[op].label}</b><br><small>${l} · ${d}</small></td><td>${celPV('ex',op,0,val(op,0))}</td><td>${celPV('ex',op,1,val(op,1))}</td></tr>`).join('')}</tbody></table>`; }
+// com a gravação calibrada, a potência de Gravar some e aparece "Calibrado" (o valor continua guardado no campo escondido)
+const calCel = (html, op, cal) => op==='engrave' && cal ? html.replace('<div class="cel">', `<div class="cel calibrado" title="Gravação calibrada: os níveis vão de S ${cal.piso} a S ${cal.topo}. Para mudar, refaça a calibração em Configurações › Máquinas.">`) : html;
+function matTableEx(mat, over, mc){ const cal=mc ? calibraDe(mc, mat.id) : null; const val=(op,k)=>{ const v = over ? over[op][k] : (mat.p[op]||[])[k]; return v==null?'':v; };
+  return `<table class="duet"><thead><tr><th>Camada</th><th>Potência (%)</th><th title="Valor de velocidade da Due, não é porcentagem. 100 = 5005 mm/min na gravação e 5050 mm/min no corte; cada ponto a mais soma 50 mm/min. Máximo ${speedMax()} nesta máquina.">Velocidade</th></tr></thead><tbody>${LAYER_ROWS.map(([op,l,d])=>`<tr><td><b>${DUE_LAYERS[op].label}</b><br><small>${l} · ${d}</small>${op==='engrave'&&mc?`<br><button type="button" class="linkbtn cal-link" data-calw="abrir">${cal?'Calibrado · refazer':'Calibrar'}</button>`:''}</td><td>${calCel(celPV('ex',op,0,val(op,0)), op, cal)}</td><td>${celPV('ex',op,1,val(op,1))}</td></tr>`).join('')}</tbody></table>${cal?'<p class="aviso-cal" id="exCalAviso" hidden></p>':''}`; }
 function readExParams(){ const p={cut:[null,null],score:[null,null],engrave:[null,null]}; $$('[data-ex]').forEach(i=>{ const [op,k]=i.dataset.ex.split(':'); if(String(i.value).trim()!=='') p[op][+k]=clampPV(+k, num(i.value)); }); return p; }
 const sameP = (a,b) => ['cut','score','engrave'].every(o=>JSON.stringify((a[o]||[null,null]).map(v=>v==null?null:+v))===JSON.stringify((b[o]||[null,null]).map(v=>v==null?null:+v)));
 // escolher o material com peças indefinidas aplica a elas e refaz a janela
@@ -3902,7 +3922,10 @@ document.addEventListener('change', e=>{ if (e.target.id!=='exMat' || !EX_INDEF 
 function exNote(guardar){ const mc=$('#exMach').value; const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return;
   const changed=marcarAlterados('ex', mat.p, 'ao seu padrão'); if (guardar) salvarAjuste(mc, mat.id, changed ? readExParams() : null);
   const el=$('#exMatNote'); el.className = changed ? 'ajuste' : 'note';
-  el.innerHTML = changed ? `<b>Valores diferentes do seu padrão de ${esc(mat.name)} na ${esc(MACHINES[mc].name)}.</b> Eles valem para os próximos trabalhos até você voltar cada valor na setinha, <button class="linkbtn" data-m="exrestore">voltar todos</button> ou <button class="linkbtn" data-m="exsavedef">salvar como padrão</button>.` : matStatus(mat, mc); }
+  el.innerHTML = changed ? `<b>Valores diferentes do seu padrão de ${esc(mat.name)} na ${esc(MACHINES[mc].name)}.</b> Eles valem para os próximos trabalhos até você voltar cada valor na setinha, <button class="linkbtn" data-m="exrestore">voltar todos</button> ou <button class="linkbtn" data-m="exsavedef">salvar como padrão</button>.` : matStatus(mat, mc);
+  // velocidade de Gravar diferente da calibração: aviso para calibrar de novo (0.42.0)
+  const av=$('#exCalAviso'), iv=$('[data-ex="engrave:1"]'); if (av){ const vel=iv && String(iv.value).trim()!=='' ? num(iv.value) : velGravar(mat), c=calVelDiferente(mc, mat, vel);
+    av.hidden=!c; if (c) av.textContent=`A gravação de ${mat.name} foi calibrada na velocidade ${fmt(c.vel)}. Com ${fmt(vel)}, os tons mudam. Calibre de novo em Configurações › Máquinas.`; } }
 function matStatus(mat, mc){ const mn=(MACHINES[mc]||{}).name; const shared = !CONTA && MACHINES[mc] && mc!=='dueflow' && mc!=='padrao';
   return mat.edited ? `Valores ajustados por você para a ${mn}.`
    : mat.imported ? `Valores padrão da ${mn}, vindos da configuração importada.`
@@ -3933,7 +3956,7 @@ function exportDialog(restore){
        ${EX_INDEF ? `<select class="sel" id="exMat" title="Escolha o material das peças indefinidas"><option value="" selected>Material indefinido</option>${matOptions(mats, '')}</select>`
          : DIVERSOS ? '<select class="sel" id="exMat" disabled><option value="">Materiais diversos</option></select>'
          : `<select class="sel" id="exMat" ${fixo?'disabled title="Definido pelos objetos"':''}>${matOptions(mats, mat.id)}</select>${fixo?`<p class="note" id="exMatFixo" style="margin:4px 0 0">Material definido pelos objetos. Para trocar, mude o material deles no painel Propriedades.</p>`:''}`}
-       <div id="exMatTbl">${matTableEx(mat, restore && restore.params && restore.matId===mat.id && restore.g && restore.g.machine===mc ? restore.params : ajusteDe(mc, mat))}</div>
+       <div id="exMatTbl">${matTableEx(mat, restore && restore.params && restore.matId===mat.id && restore.g && restore.g.machine===mc ? restore.params : ajusteDe(mc, mat), mc)}</div>
        ${EX_INDEF ? `<div class="aviso-mat" id="exMatIndef"><b>${MS.livres===nTot ? (nTot>1?'As peças estão sem material':'A peça está sem material') : `${MS.livres} de ${nTot} peças estão sem material`}.</b> Escolha o material acima para aplicar ${MS.livres>1?'a elas':'a ela'}${MS.mats.size?` (as outras estão em ${esc([...MS.mats.keys()][0])})`:''}. Enquanto houver peça indefinida, o envio e as exportações ficam desligados. O Orçamento continua disponível.</div>`
          : DIVERSOS ? `<div class="aviso-mat" id="exMatDiv"><b>A prancha tem peças de ${nomesDiv.length} materiais</b> (${nomesDiv.map(esc).join(', ')}). A máquina corta um material por vez, então o envio e as exportações ficam desligados. Selecione as peças de um material para enviar ou exportar. O Orçamento continua disponível e separa os materiais.</div>`
          : `<p class="note" id="exMatNote" style="margin:0">${matStatus(mat, mc)}</p>`}
@@ -3982,7 +4005,7 @@ function updResTimes(){ clearTimeout(RT_TIMER); RT_TIMER=setTimeout(async ()=>{ 
 document.addEventListener('input', e=>{ if($('#gRes') && $('#mbox').contains(e.target) && e.target.id!=='gRes') updResTimes(); });
 document.addEventListener('change', e=>{ if($('#gRes') && $('#mbox').contains(e.target) && e.target.id!=='gRes') updResTimes(); });
 document.addEventListener('click', e=>{ if($('#gRes') && e.target.closest('#gOrd')) updResTimes(); });
-function exShowMat(){ const mc=$('#exMach').value; if(isPadrao(mc)) return; const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return; $('#exMatTbl').innerHTML=matTableEx(mat, ajusteDe(mc, mat)); exNote(); }
+function exShowMat(){ const mc=$('#exMach').value; if(isPadrao(mc)) return; const mat=dueMaterials(mc).find(x=>x.id===$('#exMat').value); if(!mat) return; $('#exMatTbl').innerHTML=matTableEx(mat, ajusteDe(mc, mat), mc); exNote(); }
 function saveExportPref(extra){ try{ const pref=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); const o={machine:$('#exMach').value, g:readG()}; if($("#exMat") && !EX_DIV) o.mat=$("#exMat").value; localStorage.setItem('talha.exportPref', JSON.stringify(Object.assign(pref, o, extra||{}))); }catch(err){} }
 function matOptions(mats, cur){ const groups={}; mats.forEach(m=>{ const g=m.builtin?m.fam:'Meus materiais'; (groups[g]=groups[g]||[]).push(m); });
   return Object.entries(groups).map(([g,list])=>`<optgroup label="${esc(g)}">${list.map(m=>`<option value="${esc(m.id)}" ${m.id===cur?'selected':''}>${esc(m.name)}</option>`).join('')}</optgroup>`).join(''); }
@@ -4015,7 +4038,7 @@ document.addEventListener('click', async e=>{
     if (m==='exsend'){ openGcodePreview(params, g, mat.name); if (PV.res) return dueIt(); return; }   // Enviar direto: abre a Pré-visualização já com o trabalho começando (decisão do Enoque)
     if (m==='exquote'){ evento('exportou', {formato:'orcamento', maquina:maqNome(mc), material:mat.name}); return busy(()=>quoteDialog(params, g, mat)); }
     if (m==='exusb') return jobPrepare(params, g, mat.name);
-    evento('exportou', {formato:'svg-due', maquina:maqNome(mc), material:mat.name}); closeModal(); const svg=buildDueSVG(params); await offerDownload(`talha-${mc}-${slug(mat.name)}.svg`, svg, svg);
+    evento('exportou', {formato:'svg-due', maquina:maqNome(mc), material:mat.name}); closeModal(); const svg=buildDueSVG(params, calDoTrabalho(mc, mat.name)); await offerDownload(`talha-${mc}-${slug(mat.name)}.svg`, svg, svg);
     if (SVG_TEM_RES) toast('O SVG da Due não guarda a resolução de cada objeto. No Due Studio, a gravação inteira sai na resolução escolhida lá.', 8000);
     if (SVG_IMG_BIN.length) toast(`A imagem foi em pontos, já pronta. No Due Studio, use o tipo Preto e branco na resolução ${RES_NOME(resPreview(SVG_IMG_BIN[0]))} para sair igual.`, 9000);
     else if (SVG_TEM_IMAGEM) toast('No Due Studio, use o tipo Escala de cinza para a imagem sair em tons. Os 256 tons do Talha só existem gravando pelo próprio Talha.', 8000);
@@ -4431,9 +4454,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.41.0';
+const TALHA_RELEASE='0.43.0';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.05-2218', TALHA_BUILD='05/12/2026 às 22:18';
+const TALHA_VERSION='2026.12.06-1025', TALHA_BUILD='06/12/2026 às 10:25';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -4540,7 +4563,8 @@ function machinesDialog(o){
   if (CONTA && (!CFG.mc || CFG.add)) return myMachinesDialog();
   const mc=CFG.mc, mn=MACHINES[mc].name, mats=dueMaterials(mc); const mat=mats.find(m=>m.id===CFG.mat)||mats[0]; CFG.mat=mat.id;
   try{ localStorage.setItem('talha.cfgPref', JSON.stringify({mc, mat:mat.id})); }catch(e){}
-  const row=(op,label,desc)=>`<tr><td><b>${DUE_LAYERS[op].label}</b><br><small>${label} · ${desc}</small></td><td>${celPV('due',op,0,pv(mat,op,0))}</td><td>${celPV('due',op,1,pv(mat,op,1))}</td></tr>`;
+  const calMat=calibraDe(mc, mat.id);
+  const row=(op,label,desc)=>`<tr><td><b>${DUE_LAYERS[op].label}</b><br><small>${label} · ${desc}</small></td><td>${calCel(celPV('due',op,0,pv(mat,op,0)), op, calMat)}</td><td>${celPV('due',op,1,pv(mat,op,1))}</td></tr>`;
   const shared = !CONTA && mc!=='dueflow';
   const note = mat.edited ? `<b>Valores ajustados por você para a ${mn}.</b> As outras máquinas não mudam. Reset volta ${resetTarget(mat)}.`
    : mat.imported ? `Valores padrão da ${mn}, vindos da configuração importada. Ao salvar, os valores mudam só para a ${mn}.`
@@ -4587,7 +4611,9 @@ document.addEventListener('click', e=>{ const b=e.target.closest('[data-cf]'); i
   const mc=CFG.mc, mname=MACHINES[mc].name; const mat=dueMaterials(mc).find(x=>x.id===CFG.mat); if(!mat) return;
   if (a==='close'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return cfgLeave(); }
   if (a==='enc-teste'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return encaixeTesteDialog(mc, mat.id); }
-  if (a==='niv-teste'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return nivelTesteDialog(mc, mat.id); }
+  if (a==='cal-teste'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return calibraAssistente(mc, mat.id); }
+  if (a==='cal-conf'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return calibraAssistente(mc, mat.id, {conferir:true}); }
+  if (a==='cal-limpar'){ const all=calibracoes(); if(all[mc]) delete all[mc][mat.id]; calibraGrava(all); machinesDialog({mc, mat:mat.id}); return toast('Calibração apagada. A gravação volta a usar a potência de Gravar.', 4500); }
   if (a==='enc-res'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return encaixeResultadoDialog(mc, mat.id); }
   if (a==='enc-limpar'){ const all=encaixes(); if(all[mc]) delete all[mc][mat.id]; try{ localStorage.setItem('talha.encaixe', JSON.stringify(all)); }catch(err){} machinesDialog({}); return toast(`Encaixe de “${mat.name}” apagado`); }
   if (a==='exp') return exportMaterials(mc);
@@ -4631,9 +4657,7 @@ function encaixeBox(mc, mat){ const e=encaixeDe(mc, mat.id), ek=espKerfDe(mc, ma
     <div class="grid2" style="margin:6px 0"><label class="field"><span>Esp</span><input data-ek="esp" value="${fmt(ek.esp)}" inputmode="decimal" title="Espessura do material (mm)"></label><label class="field"><span>Kerf</span><input data-ek="kerf" value="${fmt(ek.kerf)}" inputmode="decimal" title="Largura do feixe (mm)"></label></div>
     <p class="note" style="margin:4px 0 8px">${!e?'Valores iniciais: a espessura vem do nome do material e o kerf é 0,1 mm. O Testar encaixe mede os valores reais.':e.manual?`Editado por você em ${new Date(e.em).toLocaleDateString('pt-BR')}.`:`Medido no teste de encaixe em ${new Date(e.em).toLocaleDateString('pt-BR')}.`} A Caixa com encaixes e a Rosa usam estes valores quando a prancha está neste material.</p>
     <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-cf="enc-teste">Testar encaixe</button><button class="btn" data-cf="enc-res">Informar resultado do teste de encaixe</button>${e?'<button class="btn" data-cf="enc-limpar">Limpar</button>':''}</div></div>
-  <div class="enc-box"><div class="ex-sec" style="margin-top:0">Níveis de gravação</div>
-    <p class="note" style="margin:4px 0 8px">Grave os 16 níveis em potências diferentes para achar a melhor potência de Gravar para ${esc(mat.name)}.</p>
-    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-cf="niv-teste">Testar níveis</button></div></div>`; }
+  ${calibraBox(mc, mat)}`; }
 // a régua e a lingueta
 function reguaEncaixe(t){ const N=ENC_N, P=9, M=7, prof=8, W=2*M+(N-1)*P, H=34, cx=i=>M+i*P;
   let body=new Path.Rectangle({rectangle:new Rectangle(0,0,W,H), insert:false}); const cortes=[];
@@ -4648,37 +4672,154 @@ function reguaEncaixe(t){ const N=ENC_N, P=9, M=7, prof=8, W=2*M+(N-1)*P, H=34, 
   const regua=new Group({children:[body, marcas], insert:false}); regua.data={type:'group', name:`Régua de encaixe (espessura ${fmt(t)} mm)`};
   const ling=new Path.Rectangle({rectangle:new Rectangle(W+5, 0, ENC_LING, 30), insert:false}); ling.data={op:'cut', name:'Lingueta de encaixe (6 mm)'};
   return [regua, ling]; }
-// Testar níveis: um bloco 4 × 4 com os 16 níveis (1 no canto de cima à esquerda, 16 embaixo à direita), números em Marcar
-// e a legenda com a potência e a velocidade. O bloco grava com a potência escolhida no teste (potGravar), sem mudar o material.
-function reguaNiveis(pw, vel){ const L=8, G=3, ROW=L+6, f=FONTS[fonteMarca()], itens=[];
-  const txt=(str,x,y,h)=>{ const cp=new CompoundPath({pathData:f.getPath(str,0,0,10).toPathData(3), insert:false}); cp.scale(h/cp.bounds.height, cp.bounds.topLeft); cp.translate(new Point(x-cp.bounds.center.x, y-cp.bounds.center.y)); return cp; };
-  const top=7, nums=[txt(`Gravar ${fmt(pw)}%  velocidade ${fmt(vel)}`, (4*L+3*G)/2, 2, 2.6)];
-  for (let n=1;n<=NIV_N;n++){ const c=(n-1)%4, r=Math.floor((n-1)/4), x=c*(L+G), y=top+r*ROW+4;
+/* ---------- Calibração da gravação (0.42.0, decisões do Enoque) ----------
+   Uma régua com 20 quadrados, cada um num S fixo (data.sGravar), de CAL_S0 a CAL_S1 em progressão geométrica, na velocidade de Gravar
+   do material. A pessoa responde o primeiro quadrado visível (piso, nível 1), o que parece um cinza no meio (meio) e o preto aceitável
+   (topo, nível 16). O meio dá o g da escala (escDe/sEsc), parecido com a curva da Bambu Lab. Guardado em talha.calibra
+   {máquina: {material: {piso, meio, topo, g, n:{v, m, p}, vel, em}}}; com ela, os 16 níveis e os tons das imagens seguem a escala
+   calibrada e a potência de Gravar do material deixa de valer (aparece "Calibrado", opção A do Enoque). Velocidade de Gravar diferente
+   da do teste: aviso para calibrar de novo. A régua em andamento fica em talha.calibraTeste. */
+const CAL_N=20, CAL_S0=10, CAL_S1=1000;
+const calS = i => Math.round(CAL_S0*Math.pow(CAL_S1/CAL_S0, i/(CAL_N-1)));   // i de 0 a 19
+function calibracoes(){ try{ return JSON.parse(localStorage.getItem('talha.calibra')||'{}'); }catch(e){ return {}; } }
+function calibraGrava(all){ try{ localStorage.setItem('talha.calibra', JSON.stringify(all)); }catch(e){} }
+function calibraDe(mc, matId){ const c=(calibracoes()[mc]||{})[matId]; return c && c.piso>0 && c.topo>0 ? c : null; }
+const calEsc = c => c ? {piso:c.piso, topo:c.topo, g:c.g||1, cal:true} : null;
+function calDoTrabalho(mc, matName){ if(!mc || !matName) return null; const m=dueMaterials(mc).find(x=>x.name===matName); return m ? calEsc(calibraDe(mc, m.id)) : null; }
+const velGravar = mat => mat && mat.p && mat.p.engrave && mat.p.engrave[1]!=null ? +mat.p.engrave[1] : 100;
+// a velocidade de Gravar mudou depois da calibração?
+function calVelDiferente(mc, mat, vel){ const c=calibraDe(mc, mat.id); return c && c.vel!=null && Math.abs((vel!=null?vel:velGravar(mat))-c.vel)>0.001 ? c : null; }
+function calGamma(piso, meio, topo){ if (!(topo>piso) || !(meio>piso) || !(meio<topo)) return 1;
+  const f=(Math.log(meio)-Math.log(piso))/(Math.log(topo)-Math.log(piso)); return Math.max(0.25, Math.min(4, Math.log(f)/Math.log(0.5))); }
+function calibraBox(mc, mat){ const c=calibraDe(mc, mat.id), dv=calVelDiferente(mc, mat);
+  const corpo = c ? `<p class="note" style="margin:4px 0 8px">Visível a partir do nº ${c.n.v} · cinza médio nº ${c.n.m} · preto nº ${c.n.p}. Feita em ${new Date(c.em).toLocaleDateString('pt-BR')} na velocidade ${fmt(c.vel)}. Os 16 níveis e os tons das imagens seguem esta calibração, e a potência de Gravar deste material não é mais usada.</p>`
+      +(dv?`<p class="aviso-cal" id="calAviso">A velocidade de Gravar agora é ${fmt(velGravar(mat))}, diferente da calibração (${fmt(c.vel)}). Os tons mudam com a velocidade. Calibre de novo.</p>`:'')
+      +`<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-cf="cal-teste">Refazer</button><button class="btn" data-cf="cal-conf">Conferir</button><button class="btn" data-cf="cal-limpar">Limpar</button></div>`
+    : `<p class="note" style="margin:4px 0 8px">Um assistente grava uma régua com 20 potências, você diz qual quadrado ficou visível primeiro, qual parece um cinza médio e qual é o preto que aceita, e o Talha monta os 16 níveis e os tons das imagens de ${esc(mat.name)} a partir disso. Sem calibração, vale a potência de Gravar.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-cf="cal-teste">Calibrar a gravação</button></div>`;
+  return `<div class="enc-box"><div class="ex-sec" style="margin-top:0">Calibração da gravação</div>${corpo}</div>`; }
+function calTxt(f){ return (str,x,y,h)=>{ const cp=new CompoundPath({pathData:f.getPath(str,0,0,10).toPathData(3), insert:false}); cp.scale(h/cp.bounds.height, cp.bounds.topLeft); cp.translate(new Point(x-cp.bounds.center.x, y-cp.bounds.center.y)); return cp; }; }
+// a régua: 2 fileiras de 10 quadrados de 8 mm, números em Marcar em cima de cada um e a legenda no alto
+// o nível de cada quadrado só dá a cor na tela; quem grava é o S fixo (sGravar)
+function reguaCalibra(matNome, vel){ const L=8, G=2.5, ROW=L+6, txt=calTxt(FONTS[fonteMarca()]), itens=[];
+  const W=10*L+9*G, nums=[txt(`Calibrar ${matNome}  velocidade ${fmt(vel)}`, W/2, 2, 2.6)];
+  for (let i=0;i<CAL_N;i++){ const c=i%10, r=Math.floor(i/10), x=c*(L+G), y=7+r*ROW+4;
+    const q=new Path.Rectangle({rectangle:new Rectangle(x, y, L, L), insert:false}); q.data={op:'engrave', nivel:Math.round(1+15*i/(CAL_N-1)), sGravar:calS(i), name:`Quadrado ${i+1}`}; itens.push(q);
+    nums.push(txt(String(i+1), x+L/2, y-2.2, 2.4)); }
+  const marcas=nums.slice(1).reduce((a,c)=>a.unite(c,{insert:false}), nums[0]); marcas.data={op:'score', name:'Números'}; itens.push(marcas);
+  const g=new Group({children:itens, insert:false}); g.data={type:'group', name:`Calibração da gravação (${matNome})`}; return [g]; }
+// a conferência: os 16 níveis já calibrados e uma faixa de imagem do branco ao preto
+function reguaConferir(matNome){ const L=8, G=3, ROW=L+6, txt=calTxt(FONTS[fonteMarca()]), itens=[];
+  const W=8*L+7*G, nums=[txt(`Conferir ${matNome}`, W/2, 2, 2.6)];
+  for (let n=1;n<=NIV_N;n++){ const c=(n-1)%8, r=Math.floor((n-1)/8), x=c*(L+G), y=7+r*ROW+4;
     const q=new Path.Rectangle({rectangle:new Rectangle(x, y, L, L), insert:false}); q.data={op:'engrave', nivel:n, name:`Nível ${n}`}; itens.push(q);
     nums.push(txt(String(n), x+L/2, y-2.2, 2.4)); }
   const marcas=nums.slice(1).reduce((a,c)=>a.unite(c,{insert:false}), nums[0]); marcas.data={op:'score', name:'Números'}; itens.push(marcas);
-  const g=new Group({children:itens, insert:false}); g.data={type:'group', name:`Teste de níveis (Gravar ${fmt(pw)}%)`, potGravar:pw}; return [g]; }
-let NIVT=null;
-function nivelTesteDialog(mc, matId){ const mat=dueMaterials(mc).find(m=>m.id===matId); NIVT={mc, mat:matId};
-  const pw = mat.p.engrave && mat.p.engrave[0]!=null ? mat.p.engrave[0] : 10, vel = mat.p.engrave && mat.p.engrave[1]!=null ? mat.p.engrave[1] : 100;
-  $('#mbox').classList.remove('xwide','sc-mbox'); $('#mbox').classList.add('wide');
-  $('#mbox').innerHTML=`<h2>Testar níveis</h2><p class="note" style="margin-top:0">${esc(mat.name)} na ${esc(MACHINES[mc].name)}</p>
-   <ol class="enc-passos"><li>O Talha coloca na prancha um bloco com os 16 níveis de gravação, do 1 (o mais claro) ao 16 (o mais escuro), gravados com a potência abaixo.</li>
-   <li>Grave neste material e nesta máquina (o Talha já deixa os dois escolhidos). Repita com outras potências para comparar.</li>
-   <li>Escolha a potência em que os 16 tons ficam bem separados e o 16 escurece sem queimar demais.</li>
-   <li>Depois, altere a potência de Gravar deste material aqui em Configurações › Máquinas.</li></ol>
-   <div class="row" style="align-items:center;gap:8px;margin-top:10px"><label class="lab" style="margin:0;flex:1">Potência de Gravar para o teste (%)</label><label class="field" style="width:90px"><input id="nivPw" value="${fmt(pw)}" inputmode="decimal"></label></div>
-   <p class="note" style="margin:6px 0 0">Velocidade de Gravar do material: ${fmt(vel)}.</p>
-   <div class="mfoot"><button class="btn" data-nivt="voltar">Voltar</button><button class="btn go" data-nivt="colocar">Colocar o bloco na prancha</button></div>`;
-  $('#modal').hidden=false; }
-document.addEventListener('click', e=>{ const b=e.target.closest('[data-nivt]'); if(!b || !NIVT) return; const a=b.dataset.nivt, {mc, mat}=NIVT;
-  if (a==='voltar'){ NIVT=null; return machinesDialog({mc, mat}); }
-  if (a==='colocar'){ const pw=num($('#nivPw').value); if(!(pw>0 && pw<=100)) return toast('Informe a potência de Gravar em %', 4000);
-    const m=dueMaterials(mc).find(x=>x.id===mat); const vel = m.p.engrave && m.p.engrave[1]!=null ? m.p.engrave[1] : 100;
-    if (maquinaAtiva()!==mc) definirAtiva(mc);
-    try{ const p=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); p.machine=mc; p.mat=mat; localStorage.setItem('talha.exportPref', JSON.stringify(p)); }catch(err){}
-    NIVT=null; closeModal(); MAT_NOVO=m.name; try{ placeItems(reguaNiveis(pw, vel), true); commit(); } finally { MAT_NOVO=undefined; } refresh();
-    return toast(`Bloco de níveis colocado para ${m.name}, Gravar ${fmt(pw)}%. Grave e compare os 16 tons.`, 6000); } });
+  const cv=document.createElement('canvas'); cv.width=256; cv.height=24; const ctx=cv.getContext('2d'); const id=ctx.createImageData(256,24);
+  for (let y=0;y<24;y++) for (let x=0;x<256;x++){ const o=(y*256+x)*4, v=255-x; id.data[o]=id.data[o+1]=id.data[o+2]=v; id.data[o+3]=255; } ctx.putImageData(id,0,0);
+  const r=novaImagem(cv, W/256, 'Faixa de tons'); IMG_ORIG.set(r, ctx.getImageData(0,0,256,24)); r.position=new Point(W/2, 7+2*ROW+4+W*24/256/2); itens.push(r);
+  const g=new Group({children:itens, insert:false}); g.data={type:'group', name:`Conferir a gravação (${matNome})`}; return [g]; }
+/* Assistente da calibração (0.43.0, decisões do Enoque): Começo → Posicionar → Gravar a régua → Resultado → Posicionar → Gravar a
+   conferência → Concluir. Grava direto na máquina conectada, sem pôr nada no projeto aberto (GC_ITEMS). O início é a posição do pointer
+   ao clicar em Gravar (zerarOrigemEm com o desconto do pointer); Traçar frame e Definir início aqui ficam de apoio. A calibração só é
+   salva em Concluir; fechar no meio pergunta se guarda as escolhas. Aberto pela tela do material (data-cf) e pelo Enviar/Exportar
+   (data-calw="abrir", volta para o Enviar). */
+let CALW=null, CAL_FORCADA=null;
+const CALW_NOMES=['Começo','Posicionar','Gravar a régua','Resultado','Conferência','Concluir'];
+function calCalcDe(v, m, p){ if (v==null || m==null || p==null) return null; if (!(v<m && m<p)) return {erro:true};
+  const piso=calS(v-1), meio=calS(m-1), topo=calS(p-1); return {piso, meio, topo, g:Math.round(calGamma(piso, meio, topo)*1000)/1000}; }
+const calWMat = () => dueMaterials(CALW.mc).find(x=>x.id===CALW.mat);
+// itens com o canto de cima à esquerda em 0,0 (o início da gravação)
+function calNoCanto(itens){ const g=itens[0]; g.translate(new Point(-g.bounds.left, -g.bounds.top)); return itens; }
+function calGcode(itens, cal){ const m=calWMat(), vel=velGravar(m), sc=(m.p.score&&m.p.score[0]!=null)?m.p.score:[20,40];
+  let res=10; try{ const p=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); if(p.g && p.g.res) res=p.g.res; }catch(e){}
+  GC_ITEMS=itens; CAL_FORCADA=cal||null;
+  try{ return buildGcode({cut:sc, score:sc, engrave:[(m.p.engrave&&m.p.engrave[0]!=null)?m.p.engrave[0]:10, vel]}, {passCut:1, passScore:1, res, order:'piece', machine:CALW.mc}, m.name); }
+  finally{ GC_ITEMS=null; CAL_FORCADA=null; } }
+function calItens(){ const m=calWMat(); return calNoCanto(CALW.alvo==='conf' ? reguaConferir(m.name) : reguaCalibra(m.name, velGravar(m))); }
+function calibraAssistente(mc, matId, o={}){ if (!libera('envio')) return travado('envio');
+  const c=calibraDe(mc, matId); CALW={mc, mat:matId, passo:o.conferir?5:1, alvo:o.conferir?'conf':'regua', volta:o.volta||'cfg', v:c?c.n.v:null, m:c?c.n.m:null, p:c?c.n.p:null, salvo:false, jaSalva:!!c, ini:c?[c.n.v,c.n.m,c.n.p].join():''};
+  if (o.conferir){ CALW.cal=calEsc(c); } calPasso(); }
+// a régua na tela, do claro ao escuro, para comparar com a gravada
+function calReguaTela(){ return `<div class="cal-tela">${Array.from({length:CAL_N},(_,i)=>{ const t=Math.max(0,Math.min(1,(i-2)/13)), l=Math.round(236-t*204);
+  const k=['v','m','p'].find(x=>CALW[x]===i+1); return `<span class="${k?'on':''}" style="background:rgb(${l},${Math.round(l*0.88)},${Math.round(l*0.74)});color:${l<130?'#fff':'#3a2e22'}">${i+1}${k?`<i>${{v:'visível',m:'médio',p:'preto'}[k]}</i>`:''}</span>`; }).join('')}</div>
+  <p class="note" style="margin:4px 0 0">Só uma ideia de como os tons sobem. Escolha olhando a régua gravada na peça.</p>`; }
+function calPasso(){ if(!CALW) return; const m=calWMat(), M=MACHINES[CALW.mc], P=n=>passos(n, 6, CALW_NOMES), vel=velGravar(m);
+  const top=`<h2>Calibrar a gravação</h2><p class="note" style="margin:-4px 0 8px">${esc(m.name)} na ${esc(M.name)}</p>`;
+  if (CALW.passo===1) return janela(`${top}${P(1)}
+    <p style="margin-top:0">Cada máquina e cada material escurecem de um jeito. A calibração descobre a partir de que potência a gravação aparece e qual é o preto que você aceita, e monta os 16 níveis e os tons das imagens a partir disso.</p>
+    <ol class="enc-passos"><li>O Talha grava uma régua com 20 quadrados numerados, da potência mínima à máxima da máquina.</li>
+    <li>Você escolhe o primeiro quadrado visível, o que parece um cinza médio e o preto que aceita.</li>
+    <li>O Talha grava uma conferência com os 16 níveis e uma faixa de tons, e você conclui.</li></ol>
+    <p class="note">Separe um retalho de ${esc(m.name)} de uns 11 × 5 cm. A gravação usa a velocidade de Gravar do material (${fmt(vel)}), e nada é colocado no projeto aberto.</p>
+    ${conexaoHtml()}
+    <div class="mfoot"><button class="btn" data-calw="fechar">Cancelar</button><button class="btn go" data-calw="ir2" ${USB.port?'':'disabled'}>Continuar</button></div>`, true);
+  if (CALW.passo===2 || CALW.passo===5){ const conf=CALW.alvo==='conf', b=calItens()[0].bounds;
+    return janela(`${top}${P(conf?5:2)}${conexaoHtml()}
+    ${USB.port?`<p style="margin-top:0">Ponha o retalho na mesa e leve o <b>pointer</b> até o canto de cima à esquerda de onde a ${conf?'conferência':'régua'} deve ser gravada. Ela ocupa <b>${fmt(b.width)} × ${fmt(b.height)} mm</b> a partir dali, para a direita e para baixo.</p>
+      <p class="note">O início é definido sozinho na posição do pointer quando você clicar em Gravar. Traçar frame mostra a área com o laser desligado e volta o pointer para o canto.</p>${jogHtml()}`:''}
+    <div class="mfoot"><button class="btn" data-calw="${conf?'ir4':'ir1'}">Voltar</button><button class="btn" data-calw="inicio" ${USB.port?'':'disabled'}>Definir início aqui</button><button class="btn" data-calw="frame" ${USB.port?'':'disabled'}>Traçar frame</button><button class="btn go" data-calw="gravar" ${USB.port?'':'disabled'}>${conf?'Gravar a conferência':'Gravar a régua'}</button></div>`, true); }
+  if (CALW.passo===3) return janela(`${top}${P(CALW.alvo==='conf'?5:3)}
+    <p style="margin-top:0">${CALW.alvo==='conf'?'Gravando a conferência com os 16 níveis calibrados e a faixa de tons.':'Gravando a régua. Os últimos quadrados queimam forte: se já passou do preto que você aceita, pode parar, que o resultado continua valendo.'}</p>
+    <div id="calJob">${JOB.active?jobCard():''}</div>
+    <div class="mfoot"><button class="btn" data-calw="parar">Parar</button></div>`, true);
+  if (CALW.passo===6 && CALW.parou) return janela(`${top}${P(CALW.alvo==='conf'?5:3)}
+    <p style="margin-top:0">${CALW.alvo==='conf'?'A conferência não terminou.':'A régua não terminou. Se os quadrados gravados já passaram do preto que você aceita, pode seguir para o resultado.'}</p>
+    <div class="mfoot"><button class="btn" data-calw="${CALW.alvo==='conf'?'ir5':'ir2'}">Gravar de novo</button>${CALW.alvo==='conf'?'<button class="btn go" data-calw="ir7">Avaliar assim mesmo</button>':'<button class="btn go" data-calw="ir4">Seguir para o resultado</button>'}</div>`, true);
+  if (CALW.passo===4){ const fila=(k,leg)=>`<div class="ex-sec">${leg}</div><div class="enc-fila cal-fila">${Array.from({length:CAL_N},(_,i)=>`<button class="enc-n ${CALW[k]===i+1?'on':''}" data-calwn="${k}:${i+1}">${i+1}</button>`).join('')}</div>`;
+    const c=calCalcDe(CALW.v, CALW.m, CALW.p);
+    return janela(`${top}${P(4)}<p style="margin-top:0">Olhe a régua gravada e escolha um quadrado em cada fileira.</p>
+    ${fila('v','Primeiro quadrado em que a gravação ficou visível')}${fila('m','Quadrado que parece um cinza médio, no meio do caminho entre o visível e o preto')}${fila('p','Quadrado com o preto que você aceita, sem queimar demais')}
+    ${calReguaTela()}
+    <div class="ex-scope" id="calCalc" style="margin-top:10px"><span>${!c?'Escolha um quadrado em cada fileira.':c.erro?'<b class="cal-erro">Confira a ordem.</b> O visível vem antes do cinza médio, e o cinza médio antes do preto.':`Os 16 níveis vão de S ${c.piso} (nível 1) a S ${c.topo} (nível 16), com o nível 8 perto de S ${sEsc(c, 7/15)}.`}</span></div>
+    <div class="mfoot"><button class="btn" data-calw="ir2">Gravar a régua de novo</button><button class="btn" data-calw="semconf" ${c&&!c.erro?'':'disabled'}>Concluir sem conferir</button><button class="btn go" data-calw="ir5" ${c&&!c.erro?'':'disabled'}>Continuar para a conferência</button></div>`, true); }
+  if (CALW.passo===7) return janela(`${top}${P(6)}
+    <p style="margin-top:0">Compare a conferência gravada. Os 16 quadrados devem ir do quase invisível ao preto que você escolheu, com passos parecidos entre eles, e a faixa deve escurecer aos poucos, sem um salto no meio.</p>
+    <div class="mfoot"><button class="btn" data-calw="ir2">Refazer do começo</button><button class="btn" data-calw="ir4">Ajustar as escolhas</button><button class="btn go" data-calw="concluir">Ficou bom, concluir</button></div>`, true); }
+function calSalvar(){ const c=calCalcDe(CALW.v, CALW.m, CALW.p); if(!c || c.erro) return false; const all=calibracoes(); all[CALW.mc]=all[CALW.mc]||{};
+  all[CALW.mc][CALW.mat]={piso:c.piso, meio:c.meio, topo:c.topo, g:c.g, n:{v:CALW.v, m:CALW.m, p:CALW.p}, vel:velGravar(calWMat()), em:new Date().toISOString()}; calibraGrava(all); CALW.salvo=true; return true; }
+// sai do assistente e volta para de onde veio (Configurações › Máquinas ou Enviar/Exportar)
+function calSair(){ const {mc, mat, volta}=CALW; CALW=null; closeModal(); if (volta==='export') return exportSVGFile(); machinesDialog({mc, mat}); }
+// fechar com Esc, X ou Cancelar: durante a gravação não fecha; com escolhas novas não salvas, pergunta
+function calFechar(){ if (!CALW) return false;
+  if (JOB.active){ toast('Pare a gravação antes de fechar o assistente', 4000); return true; }
+  const c=calCalcDe(CALW.v, CALW.m, CALW.p), mudou=c && !c.erro && !CALW.salvo && !CALW.perguntou && [CALW.v,CALW.m,CALW.p].join()!==CALW.ini;
+  if (mudou){ CALW.perguntou=true; janela(`<h2>Guardar as escolhas?</h2><p style="margin-top:0">Você escolheu os quadrados ${CALW.v}, ${CALW.m} e ${CALW.p}, mas ainda não concluiu a calibração.</p>
+    <div class="mfoot"><button class="btn" data-calw="voltarw">Continuar no assistente</button><button class="btn" data-calw="descartar">Descartar</button><button class="btn go" data-calw="guardar">Guardar e sair</button></div>`); return true; }
+  const {mc, mat, volta}=CALW; CALW=null; setTimeout(()=>{ if (volta==='export') exportSVGFile(); else machinesDialog({mc, mat}); }, 0); return false; }
+async function calOrigem(){ const p=pointerOff(CALW.mc); return zerarOrigemEm(-p[0], -p[1]); }
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-calwn]'); if(!b || !CALW) return; const [k,i]=b.dataset.calwn.split(':'); CALW[k]=+i; calPasso(); });
+document.addEventListener('click', async e=>{ const b=e.target.closest('[data-calw]'); if(!b) return; const a=b.dataset.calw;
+  if (a==='abrir'){ const mc=$('#exMach')&&$('#exMach').value, mat=$('#exMat')&&$('#exMat').value; if(!mc || !mat) return; return calibraAssistente(mc, mat, {volta:'export'}); }
+  if (!CALW) return;
+  if (a==='fechar') return closeModal();
+  if (a==='voltarw'){ CALW.perguntou=false; return calPasso(); }
+  if (a==='descartar'){ CALW.salvo=true; return closeModal(); }
+  if (a==='guardar'){ calSalvar(); toast('Escolhas guardadas. A calibração já vale para '+calWMat().name+'.', 5000); return calSair(); }
+  if (a==='ir1'){ CALW.passo=1; return calPasso(); }
+  if (a==='ir2'){ CALW.passo=2; CALW.alvo='regua'; CALW.parou=false; return calPasso(); }
+  if (a==='ir4'){ CALW.passo=4; CALW.parou=false; return calPasso(); }
+  if (a==='ir5'){ const c=calCalcDe(CALW.v, CALW.m, CALW.p); if(!c || c.erro) return; CALW.cal={piso:c.piso, topo:c.topo, g:c.g, cal:true}; CALW.passo=5; CALW.alvo='conf'; CALW.parou=false; return calPasso(); }
+  if (a==='ir7'){ CALW.passo=7; CALW.parou=false; return calPasso(); }
+  if (a==='semconf' || a==='concluir'){ if(!calSalvar()) return; toast(`Calibração de ${calWMat().name} concluída. Os 16 níveis e os tons das imagens já seguem a escala nova.`, 6000); return calSair(); }
+  if (a==='parar'){ if (JOB.active) await jobStop(); return; }
+  if (!USB.port) return toast('Conecte a máquina primeiro');
+  if (!usbIdle() || JOB.active) return toast('A máquina precisa estar parada');
+  if (a==='inicio'){ const ok=await calOrigem(); return toast(ok?'Início definido na posição do pointer':'Não consegui definir o início na máquina', 4000); }
+  if (a==='frame'){ const bx=calItens()[0].bounds, p=pointerOff(CALW.mc); if(!await calOrigem()) return toast('Não consegui definir o início na máquina', 5000);
+    usbDisarm(); const F=Math.max(JOG.feed,3000);
+    for (const [px,py] of [[bx.left,bx.top],[bx.right,bx.top],[bx.right,bx.bottom],[bx.left,bx.bottom],[bx.left,bx.top]]){ const r=await usbCmd(`$J=G90 G21 F${F} X${px.toFixed(2)} Y${(-py).toFixed(2)}`); if(!r.ok){ toast('Frame interrompido: '+(r.err||''), 5000); break; } }
+    await usbCmd(`$J=G90 G21 F${F} X${(-p[0]).toFixed(2)} Y${(p[1]).toFixed(2)}`); return; }   // o pointer volta para o canto
+  if (a==='gravar'){ b.disabled=true; if(!await calOrigem()){ b.disabled=false; return toast('Não consegui definir o início na máquina', 5000); }
+    let res; try{ res=calGcode(calItens(), CALW.alvo==='conf'?CALW.cal:null); }catch(err){ b.disabled=false; return toast('Não foi possível gerar o G-code: '+err.message, 5000); }
+    const alvo=CALW.alvo; if (alvo==='regua'){ try{ localStorage.setItem('talha.calibraTeste', JSON.stringify({mc:CALW.mc, mat:CALW.mat, vel:velGravar(calWMat()), em:new Date().toISOString()})); }catch(err){} }
+    JOB.pending=jobParse(res, calWMat().name); JOB.done=false; JOB.err=null; await jobStart();
+    if (!JOB.active){ b.disabled=false; return; }
+    CALW.passo=3; calPasso(); jobProgressUI();
+    const ok=await esperarTrabalho(); if(!CALW) return;
+    if (ok){ CALW.passo = alvo==='conf' ? 7 : 4; return calPasso(); }
+    CALW.passo=6; CALW.parou=true; return calPasso(); }
+});
 let ENCT=null;
 function encaixeTesteDialog(mc, matId){ const mat=dueMaterials(mc).find(m=>m.id===matId); const e=encaixeDe(mc, matId); ENCT={mc, mat:matId};
   $('#mbox').classList.remove('xwide','sc-mbox'); $('#mbox').classList.add('wide');
@@ -4979,7 +5120,7 @@ async function openDueSVG(txt, fname){ REOPEN={kind:'due', txt, fname};
   // níveis: a potência de cada camada de preenchimento vira S (fórmula da Due) e o nível é o de S mais próximo,
   // na escala da potência de Gravar do material escolhido. Sem material, a camada mais forte define o topo
   { const grav=info.filter(x=>x.op==='engrave'); if (grav.length){ const sv=grav.map(x=>sDue(x.power||0));
-    let topo=null; try{ const pref=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); const m=dueMaterials(maquinaAtiva()).find(x=>x.id===pref.mat); if(m && m.p.engrave && m.p.engrave[0]!=null) topo=topoGravar(m.p.engrave[0]); }catch(e){}
+    let topo=null; try{ const pref=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); const m=dueMaterials(maquinaAtiva()).find(x=>x.id===pref.mat); if(m) topo=calEsc(calibraDe(maquinaAtiva(), m.id)) || (m.p.engrave && m.p.engrave[0]!=null ? topoGravar(m.p.engrave[0]) : null); }catch(e){}
     if (!topo) topo=Math.max(...sv);
     grav.forEach((x,i)=>{ let best=NIV_N, bd=1e9; for (let n=1;n<=NIV_N;n++){ const d=Math.abs(sNivel(n,topo)-sv[i]); if(d<bd){ bd=d; best=n; } } x.nivel=best; }); } }
   const layerOfEl = el => { for(let e=el; e && e.nodeType===1; e=e.parentNode){ const m=/^talhaDueLayer(\d+)$/.exec(e.getAttribute('id')||''); if(m) return info[+m[1]]; } return null; };
