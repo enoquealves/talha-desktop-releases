@@ -197,7 +197,7 @@ footer .lg i{width:14px;border-top:2px solid}
 #toast.show{opacity:1;pointer-events:auto}
 #toast .tx{position:absolute;top:3px;right:5px;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#fff;opacity:.7;font-size:16px;line-height:20px;cursor:pointer;padding:0}
 #toast .tx:hover{opacity:1;background:rgba(255,255,255,.14)}
-.mbox.wide{width:min(780px,94vw);display:flex;flex-direction:column;max-height:88vh;overflow:hidden}
+.mbox.wide{width:min(780px,94vw);display:flex;flex-direction:column;max-height:88vh;overflow:auto}.mbox.wide>*{flex-shrink:0}.mbox.wide:has(.fplist){overflow:hidden}.mbox.wide>.fplist{flex-shrink:1}   /* janela larga rola quando o conteúdo passa da tela (0.43.1); a das fontes rola só a lista */
 .fp-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px}
 .fp-top input{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;outline:0}
 .fp-top input:focus{border-color:var(--accent)}
@@ -2654,7 +2654,9 @@ function connBtnUI(){ const on=!!USB.port, m=modoAtual(), tr=!on&&!libera('envio
     b.title = on ? `Conectada pelo ${m==='wifi'?'Wi-Fi':'USB'}. Clique para desconectar` : tr ? 'Conectar a máquina · disponível nos planos Básico e Total' : `Conectar a máquina pelo ${m==='wifi'?'Wi-Fi':'USB'}`; }); }
 // a janela de conexão e a confirmação usam a mesma caixa da Pré-visualização: aberta de lá, ao terminar volta para ela
 let CX_VOLTA=null;
-const voltaDaqui = el => (el && el.closest('#mbox') && PV.args && PV.res) ? (a=>()=>openGcodePreview(...a.args, a.res))({args:PV.args, res:PV.res}) : null;
+const voltaDaqui = el => { if (!el || !el.closest('#mbox')) return null;
+  if (el.closest('#chConn')) return CALW ? ()=>calPasso() : CHW ? ()=>chapaPasso() : CHA ? ()=>alinharPasso() : null;   // assistentes: a janela de conexão volta para o passo
+  return (PV.args && PV.res) ? (a=>()=>openGcodePreview(...a.args, a.res))({args:PV.args, res:PV.res}) : null; };
 function cxFim(){ const v=CX_VOLTA; CX_VOLTA=null; if (v) v(); else closeModal(); }
 /* Conectar direto (0.25.0): pelo Wi-Fi tenta o último endereço da máquina ativa; pelo USB, a porta já autorizada antes
    (navigator.serial.getPorts, a mesma placa pelo usbId ou a única porta). A janela só abre se não der certo; no Wi-Fi ela
@@ -2984,7 +2986,8 @@ async function zerarOrigemEm(xp, yp){ // a posição atual da cabeça passa a va
   if (Math.abs(xp)<1e-6 && Math.abs(yp)<1e-6){ let r=await usbCmd('$WebUI/CmdSetZero'); if(!r.ok) r=await usbCmd('G92 X0 Y0'); return r.ok; }
   return (await usbCmd(`G92 X${xp.toFixed(3)} Y${(-yp).toFixed(3)}`)).ok; }
 let CHW=null;
-const conexaoHtml = () => `<div id="chConn" data-c="${!!USB.port}">${USB.port?'':`<p class="note" style="margin:0 0 8px">Conecte a máquina para continuar.</p><input type="checkbox" id="usbNoReset" checked hidden><button class="btn go" data-usb="conn">${icon(IC.usb)}Conectar</button>${connModoHtml()}`}</div>`;
+// conexão dentro dos assistentes (chapas e calibração): o mesmo botão Conectar dividido da barra e da Pré-visualização (regra do Enoque, 0.43.2)
+const conexaoHtml = () => `<div id="chConn" data-c="${!!USB.port}">${USB.port?'':'<p class="note" style="margin:0 0 8px">Conecte a máquina para continuar.</p>'}<div class="row" style="margin:0 0 10px">${cxHtml()}</div></div>`;
 const jogHtml = () => USB.port ? `<div class="ch-ctl"><div id="usbCtl"></div></div>` : '';
 const passos = (n, total, nomes) => `<div class="ch-passos">${nomes.map((t,i)=>`<span class="${i+1<n?'feito':i+1===n?'on':''}">${i+1}. ${t}</span>`).join('')}</div>`;
 const marcaCampos = (pw, sp) => `<div class="grid2"><div><label class="lab">Potência para marcar (%)</label><label class="field"><input id="chPw" value="${pw??''}" inputmode="decimal"></label></div><div><label class="lab">Velocidade para marcar</label><label class="field"><input id="chSp" value="${sp??''}" inputmode="decimal"></label></div></div>`;
@@ -4454,9 +4457,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.43.0';
+const TALHA_RELEASE='0.43.2';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.06-1025', TALHA_BUILD='06/12/2026 às 10:25';
+const TALHA_VERSION='2026.12.06-1657', TALHA_BUILD='06/12/2026 às 16:57';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -4737,7 +4740,7 @@ function calGcode(itens, cal){ const m=calWMat(), vel=velGravar(m), sc=(m.p.scor
   try{ return buildGcode({cut:sc, score:sc, engrave:[(m.p.engrave&&m.p.engrave[0]!=null)?m.p.engrave[0]:10, vel]}, {passCut:1, passScore:1, res, order:'piece', machine:CALW.mc}, m.name); }
   finally{ GC_ITEMS=null; CAL_FORCADA=null; } }
 function calItens(){ const m=calWMat(); return calNoCanto(CALW.alvo==='conf' ? reguaConferir(m.name) : reguaCalibra(m.name, velGravar(m))); }
-function calibraAssistente(mc, matId, o={}){ if (!libera('envio')) return travado('envio');
+function calibraAssistente(mc, matId, o={}){ if (!libera('envio')) return travado('envio'); if (maquinaAtiva()!==mc && !USB.port) definirAtiva(mc);   // o Conectar é o da máquina ativa
   const c=calibraDe(mc, matId); CALW={mc, mat:matId, passo:o.conferir?5:1, alvo:o.conferir?'conf':'regua', volta:o.volta||'cfg', v:c?c.n.v:null, m:c?c.n.m:null, p:c?c.n.p:null, salvo:false, jaSalva:!!c, ini:c?[c.n.v,c.n.m,c.n.p].join():''};
   if (o.conferir){ CALW.cal=calEsc(c); } calPasso(); }
 // a régua na tela, do claro ao escuro, para comparar com a gravada
