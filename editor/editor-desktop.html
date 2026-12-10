@@ -46,7 +46,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nivel-menu i{width:24px;height:24px;border-radius:4px;border:1px solid rgba(0,0,0,.08)}.nivel-menu em{margin-left:auto;font-style:normal;color:var(--muted);font-size:12px}
 .enc-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px;background:var(--suave)}
 .cel.calibrado .field,.cel.calibrado .volta{display:none}
-.cel.calibrado::after{content:"Calibrado";display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:8px;background:var(--accent-soft);color:var(--accent-forte);font-size:12px;font-weight:600}
+.cel.calibrado::after{content:"Calibrado";display:inline-flex;align-items:center;justify-content:center;flex:1;min-width:0;align-self:stretch;min-height:30px;margin-left:22px;padding:0 10px;border-radius:8px;background:var(--accent-soft);color:var(--accent-forte);font-size:12px;font-weight:600}
 .aviso-cal{margin:8px 0;padding:7px 10px;border-radius:8px;background:#fdf3e1;border:1px solid #ecd3a6;color:#6b4a12;font-size:12px}
 .cal-tela{display:flex;gap:3px;margin-top:12px}.cal-tela span{flex:1;height:30px;border-radius:4px;font:600 11px Inter;display:flex;align-items:flex-start;justify-content:center;padding-top:2px;position:relative;border:1px solid transparent}.cal-tela span.on{border-color:var(--ink)}.cal-tela i{position:absolute;bottom:-15px;font:500 10px Inter;color:var(--muted);font-style:normal}.cal-link{font-size:12px}.cal-fila{flex-wrap:nowrap;gap:3px}.cal-fila .enc-n{min-width:0;flex:1;padding:0}.cal-erro{color:#b42318}
 .enc-passos{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.5;color:var(--ink)}.enc-passos li{margin:3px 0}
@@ -198,6 +198,8 @@ footer .lg i{width:14px;border-top:2px solid}
 #toast .tx{position:absolute;top:3px;right:5px;width:22px;height:22px;border:0;border-radius:6px;background:transparent;color:#fff;opacity:.7;font-size:16px;line-height:20px;cursor:pointer;padding:0}
 #toast .tx:hover{opacity:1;background:rgba(255,255,255,.14)}
 .mbox.wide{width:min(780px,94vw);display:flex;flex-direction:column;max-height:88vh;overflow:auto}.mbox.wide>*{flex-shrink:0}.mbox.wide:has(.fplist){overflow:hidden}.mbox.wide>.fplist{flex-shrink:1}   /* janela larga rola quando o conteúdo passa da tela (0.43.1); a das fontes rola só a lista */
+.mbox.calw{display:flex;flex-direction:column;max-height:90vh;overflow:hidden}.mbox.calw>*{flex:0 0 auto}.mbox.calw>.cal-corpo{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;margin-bottom:4px}   /* assistente da calibração cabe na tela, sem rolagem (0.44.0) */
+.cal-corpo .cal-pv,.cal-grid .cal-pv{height:auto;flex:1 1 200px;min-height:130px}.cal-grid{display:flex;gap:14px;flex:1 1 auto;min-height:0}.cal-grid>.cal-pv{flex:1 1 auto}.cal-grid>.cal-lado{flex:0 0 auto;overflow:auto;min-height:0}.cal-corpo #calJob .note{margin-bottom:0}
 .fp-top{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px}
 .fp-top input{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff;outline:0}
 .fp-top input:focus{border-color:var(--accent)}
@@ -285,6 +287,8 @@ footer .lg i{width:14px;border-top:2px solid}
 .tbtn.trava{position:relative}.tbtn.trava::after{content:'';position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:3px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23b0a493' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='9' width='11' height='8.5' rx='1.6'/%3E%3Cpath d='M7 9V6.5a3 3 0 0 1 6 0V9'/%3E%3C/svg%3E") no-repeat center/9px}
 .trava-h{display:flex;align-items:center;gap:8px}.trava-h svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7}
 .mfoot .mnota{margin:0 auto 0 0;align-self:center;font-size:12.5px}
+.trx{display:inline-flex;align-items:stretch;min-height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden;flex:0 0 auto}.trx button{border:0;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font:600 13px Inter;color:var(--ink);cursor:pointer;white-space:nowrap}.trx button:hover:not(:disabled){background:var(--trilho)}.trx button:disabled{color:var(--line-forte);cursor:default}.trx .trx-main{flex:1}.trx .trx-car{padding:0 6px;border-left:1px solid var(--line)}.trx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.trx .trx-car svg{width:14px;height:14px}.usb-acts .trx,.cal-lado .trx{width:100%}
+body.tracando #usbCtl button:not([data-usbx=stop]),body.tracando .trx button,body.tracando #dueIt,body.tracando #bSend,body.tracando .cx button,body.tracando [data-calw=gravar],body.tracando [data-calw=inicio],body.tracando [data-calw=ir1],body.tracando [data-calw=ir4],body.tracando [data-pv=back],body.tracando [data-pv=dl]{opacity:.45;pointer-events:none}   /* 0.45.2: traçando, só o PARAR */
 .cx .cx-ic{display:inline-flex}.cx.on .cx-car{display:none}.cx.on{border-color:#86efac;background:#f0fdf4}.cx.on button{color:#15803d}.cx.on button:hover{background:#dcfce7}.cx.on .cx-car{border-left-color:#86efac}
 .hbtn.send:disabled{background:#c9e9d3;cursor:not-allowed}
 .atual{position:fixed;right:16px;bottom:40px;z-index:65;display:flex;flex-direction:column;gap:8px;max-width:360px}.atual .c{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:11px 13px;font:13px Inter}.atual .c p{margin:4px 0 9px;color:var(--muted);font-size:12.5px}.atual .c .r{display:flex;gap:8px;justify-content:flex-end}.so-desk{display:none!important}body.desktop .so-desk{display:block!important}.recm{max-width:420px}.recm button span{min-width:0}.recm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}.cxm{position:fixed;z-index:70;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:4px;min-width:230px}
@@ -374,7 +378,7 @@ footer .lg i{width:14px;border-top:2px solid}
 .chips.sm{margin:0}.chips.sm button{height:26px;padding:0 9px;font-size:11.5px}
 .pvs-ctl .usb-acts{margin-top:2px}
 .usb-acts.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.usb-acts.two .btn{justify-content:center;padding:0 6px;white-space:nowrap}
-.usb-acts.two{grid-auto-rows:auto}
+.usb-acts.two{grid-auto-rows:auto}.usb-acts.two:has(.trx){grid-template-columns:1fr}.usb-acts.two .trx{width:100%;min-width:0}
 .due-it{width:100%;height:58px;margin-top:10px;border:0;border-radius:14px;background:linear-gradient(180deg,#22b04b,#15803d);color:#fff;font:700 23px 'Space Grotesk',sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 3px 0 #0f5f2d,0 8px 22px rgba(21,128,61,.28);transition:transform .06s,box-shadow .06s,filter .15s}
 .due-it:hover:not(:disabled){filter:brightness(1.05)}
 .due-it:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #0f5f2d}
@@ -670,7 +674,7 @@ function toOrigin(){ // leva a seleção para 0,0 (canto de cima à esquerda da 
   if (!S.sel.length) return toast('Selecione um objeto para levar à origem');
   const b=S.sel.reduce((r,i)=>r?r.unite(i.bounds):i.bounds.clone(), null); if (Math.abs(b.left)<1e-6 && Math.abs(b.top)<1e-6) return;
   const d=new Point(-b.left,-b.top); S.sel.forEach(i=>i.translate(d)); commit(); refresh(); }
-function closeModal(){ if (CALW && calFechar()) return; if (SIMP) simpRestaurar(); if (CONTA && precisaMaquina() && $('#mmJanela')) return; if ($('#scJanela') && SELCH){ SELCH=null; return voltarEncaixar(); } const back = PICK && PICK.back; if (back) PICK.back=null; if (TD && !back) { clearTimeout(TD.timer); TD=null; } cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#modal').hidden=true; $('#mbox').classList.remove('wide','xwide'); PICK=null; if(pickObs){ pickObs.disconnect(); pickObs=null; } if(back) back(); }
+function closeModal(){ if (CALW && calFechar()) return; TR_MODO='frame'; $('#mbox').classList.remove('calw'); if (PV.mini){ PV.mini=false; PV.P=null; } if (SIMP) simpRestaurar(); if (CONTA && precisaMaquina() && $('#mmJanela')) return; if ($('#scJanela') && SELCH){ SELCH=null; return voltarEncaixar(); } const back = PICK && PICK.back; if (back) PICK.back=null; if (TD && !back) { clearTimeout(TD.timer); TD=null; } cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#modal').hidden=true; $('#mbox').classList.remove('wide','xwide'); PICK=null; if(pickObs){ pickObs.disconnect(); pickObs=null; } if(back) back(); }
 
 /* ---------- Estilo por operação ---------- */
 /* Níveis de gravação: 16 (o mais escuro) até 1 (o mais claro, S 60). O nível fica no mesmo objeto que guarda a operação Gravar
@@ -2624,7 +2628,7 @@ const USB_STATES={Idle:'Parada, pronta', Run:'Trabalhando', Hold:'Em pausa', Jog
 // posição: decimal com ponto, para a vírgula ficar só como separador (ex.: 10.5, -42)
 const pos1 = v => { const r=Math.round(v*10)/10; return (Object.is(r,-0)?0:r).toString(); };
 function usbCard(){ { const cc=$('#chConn'); if(cc && cc.dataset.c!==String(!!USB.port)){ if(CHW) chapaPasso(); else if(CHA) alinharPasso(); else if(CALW && CALW.passo!==3) calPasso(); } }
-  const c=$('#usbCard'); if(!c) return; const i=USB.info; const model=usbModel(); const st=i.state ? (USB_STATES[i.state.split(' ')[0]]||i.state) : '—';
+  const c=$('#usbCard'); if(!c) return; const i=USB.info; const model=usbModel(); const st=TRACO.ativo ? 'Traçando' : i.state ? (USB_STATES[i.state.split(' ')[0]]||i.state) : '—';
   c.innerHTML=`<span>Conexão</span><b class="usb-state"><i class="usb-dot ${USB.port?'on':''}"></i>${USB.port?(USB.port.wifi?`Conectada pelo Wi-Fi · ${esc(USB.port.ip)}`:'Conectada pelo USB'):'Desconectada'}</b>
    <span>Máquina</span><b>${model?esc(model):(USB.port?'aguardando resposta…':'—')}</b>
    <span>Firmware</span><b>${esc(i.due||i.version||i.grbl||'—')}</b>
@@ -2682,7 +2686,7 @@ async function connAuto(el, op={}){ if (CX_TENTA || USB.port) return; if (!liber
   if (ok){ const v=CX_VOLTA; CX_VOLTA=null; if (op.manter && v) v(); return; }
   usbDialog({falhou: wifi ? c.ip : true});
   if (wifi) wifiProcurar({conectar:true, pular:c.ip}); }
-function connClique(el){ if (!USB.port) return connAuto(el); CX_VOLTA=voltaDaqui(el);
+function connClique(el){ if (TRACO.ativo) return toast('Pare o traçado antes de desconectar'); if (!USB.port) return connAuto(el); CX_VOLTA=voltaDaqui(el);
   if (!JOB.active){ CX_VOLTA=null; return usbDisconnect(); }
   janela(`<h2>Desconectar durante o trabalho?</h2><p class="note">${JOB.wifi?'Pelo Wi-Fi, o trabalho continua no cartão da máquina. O Talha só deixa de acompanhar.':'Pelo USB, o trabalho vai linha a linha a partir do Talha. Desconectando, a máquina para quando terminar o que já recebeu.'}</p>
     <div class="mfoot"><button class="btn" data-cx="volta">Cancelar</button><button class="btn warn" data-cx="desc">Desconectar</button></div>`); }
@@ -2823,7 +2827,7 @@ function jobTick(){ if(!JOB.active) return;
   jobProgressUI(); jobHeader(); pvFollow(); setTimeout(jobTick, 500); }
 // durante o trabalho a pré-visualização acompanha a linha que a máquina já executou
 function pvFollow(){ if(!PV.P || !$('#pvC')) return; const tl=JOB.tl||[]; if(!tl.length) return; const k=Math.max(0, Math.min(tl.length-1, JOB.acked-1)); PV.t = JOB.active ? tl[k] : PV.P.total; drawPreview(); }
-function pvJobUI(){ const ub=$('#usbJob'); if(ub){ const mostra=JOB.active || (JOB.chapaAsk && JOB.chapa); ub.innerHTML = mostra ? jobCard() : ''; ub.hidden=!mostra; if(JOB.active) jobProgressUI(); }
+function pvJobUI(){ { const cj=$('#calJob'); if (cj && JOB.active){ cj.innerHTML=jobCard(); jobProgressUI(); } } const ub=$('#usbJob'); if(ub){ const mostra=JOB.active || (JOB.chapaAsk && JOB.chapa); ub.innerHTML = mostra ? jobCard() : ''; ub.hidden=!mostra; if(JOB.active) jobProgressUI(); }
   const box=$('#pvJob'); if(!box){ return; } box.innerHTML = (JOB.active||JOB.done||JOB.err) ? jobCard() : ''; box.hidden=!box.innerHTML; if(JOB.active){ jobProgressUI(); }
   const r=$('#pvR'), pl=$('#pvPlay'); if(r) r.disabled=JOB.active; if(pl) pl.disabled=JOB.active; updDueIt(); }
 function updDueIt(){ const b=$('#dueIt'); if(!b) return; const ok=!!USB.port && usbIdle() && !JOB.active && !waterLow() && !JOB.chapaAsk; b.disabled=!ok;
@@ -2992,7 +2996,7 @@ const jogHtml = () => USB.port ? `<div class="ch-ctl"><div id="usbCtl"></div></d
 const passos = (n, total, nomes) => `<div class="ch-passos">${nomes.map((t,i)=>`<span class="${i+1<n?'feito':i+1===n?'on':''}">${i+1}. ${t}</span>`).join('')}</div>`;
 const marcaCampos = (pw, sp) => `<div class="grid2"><div><label class="lab">Potência para marcar (%)</label><label class="field"><input id="chPw" value="${pw??''}" inputmode="decimal"></label></div><div><label class="lab">Velocidade para marcar</label><label class="field"><input id="chSp" value="${sp??''}" inputmode="decimal"></label></div></div>`;
 const lerMarca = () => { const pw=num($('#chPw').value), sp=num($('#chSp').value); if(!(pw>0&&pw<=100) || !(sp>0)) { toast('Informe a potência (1 a 100 %) e a velocidade para marcar', 4500); return null; } return [pw, sp]; };
-function janela(html, wide){ $('#mbox').classList.remove('xwide'); $('#mbox').classList.toggle('wide', !!wide); $('#mbox').innerHTML=html; $('#modal').hidden=false; if($('#usbCtl')){ $('#usbCtl').dataset.state=''; usbControls(); } }
+function janela(html, wide){ $('#mbox').classList.remove('xwide','calw'); $('#mbox').classList.toggle('wide', !!wide); $('#mbox').innerHTML=html; $('#modal').hidden=false; if($('#usbCtl')){ $('#usbCtl').dataset.state=''; usbControls(); } }
 
 /* Cadastrar chapa: material e tamanho → pointer no canto → grava cruzes e código → cabeça volta à origem → espelho guardado */
 function chapaNova(origem){ const mc=maquinaAtiva(); if(!MACHINES[mc] || isPadrao(mc)) return toast('Escolha uma máquina Due como máquina ativa para cadastrar uma chapa', 5000);
@@ -3102,7 +3106,7 @@ function usbCompact(st, hold, alarm){
       <button class="usb-stop sm" data-usbx="stop" title="Parar imediatamente">${icon(IC.stop)}<span>PARAR</span></button></div>
     <div class="chips sm">${[1,10,50].map(v=>`<button data-step="${v}" class="${JOG.step==v?'on':''}">${fmt(v)} mm</button>`).join('')}</div>
     <div class="chips sm">${[[1000,'Lenta'],[3000,'Média'],[6000,'Rápida']].map(([v,l])=>`<button data-feed="${v}" class="${JOG.feed==v?'on':''}">${l}</button>`).join('')}</div>
-    <div class="usb-acts two"><button class="btn" data-usbx="setorigin" title="Define a posição atual da cabeça como origem (0, 0)" ${dis}>${icon(IC.target)} Definir Início</button><button class="btn" data-usbx="frame" title="Contorna a área do trabalho com o laser desligado" ${dis}>${icon(IC.zoomDesign)} Traçar Frame</button>
+    <div class="usb-acts two"><button class="btn" data-usbx="setorigin" title="Define a posição atual da cabeça como origem (0, 0)" ${dis}>${icon(IC.target)} Definir Início</button>${trHtml(!!dis)}
       ${hold&&!JOB.active?`<button class="btn" data-usbx="resume">Retomar</button>`:''}${alarm?`<button class="btn" data-usbx="unlock">Desbloquear ($X)</button>`:''}${(hold||alarm)&&!JOB.active?`<button class="btn warn" data-usbx="reset">Cancelar tudo</button>`:''}</div>
   </div>`;
 }
@@ -3130,7 +3134,7 @@ function usbControls(onlyState){
       <div class="chips">${[[1000,'Lenta'],[3000,'Média'],[6000,'Rápida']].map(([v,l])=>`<button data-feed="${v}" class="${JOG.feed==v?'on':''}">${l}</button>`).join('')}</div>
       <div class="usb-acts">
         <button class="btn" data-usbx="setorigin" ${usbIdle()?'':'disabled'}>${icon(IC.target)} Definir Início</button>
-        <button class="btn" data-usbx="frame" ${usbIdle()?'':'disabled'}>${icon(IC.zoomDesign)} Traçar Frame do trabalho</button>
+        ${trHtml(!usbIdle())}
       </div>
 
     </div>
@@ -3146,6 +3150,111 @@ function usbControls(onlyState){
 function usbArm(key, msg){ const now=Date.now(); if(JOG.armed===key && now-JOG.armT<6000){ usbDisarm(); return true; }
   JOG.armed=key; JOG.armT=now; JOG.armMsg=msg; clearTimeout(JOG.armTO); JOG.armTO=setTimeout(usbDisarm, 6000); usbControls(); return false; }
 function usbDisarm(){ JOG.armed=null; clearTimeout(JOG.armTO); usbControls(); }
+async function tracarFrame(){ const b=jobFrameBox(); if(!b) return toast('Não há nada para traçar na prancha'); { const [MW,MH]=mesaAtiva(); if(b.width>MW+0.01 || b.height>MH+0.01) return toast(`O trabalho (${fmt(b.width)} × ${fmt(b.height)} mm) é maior que a mesa da máquina (${fmt(MW)} × ${fmt(MH)} mm)`, 6000); }
+    usbDisarm(); toast(`Traçando o Frame: ${fmt(b.width)} × ${fmt(b.height)} mm a partir da origem, laser desligado`, 3500);
+    const F=Math.max(JOG.feed,3000); const pts=[[b.left,b.top],[b.right,b.top],[b.right,b.bottom],[b.left,b.bottom],[b.left,b.top]];
+    const chF=chapaAtiva(); if (chF && !await origemNoCanto()) return toast('Não consegui definir a origem no canto da chapa', 5000);
+    const volta=chF ? cabecaNaCruz(chF) : null;
+    for (const [px,py] of pts){ if (TRACO.parar) return; const r=await usbCmd(`$J=G90 G21 F${F} X${px.toFixed(2)} Y${(-py).toFixed(2)}`); if(!r.ok){ toast('Frame interrompido: '+(r.err||''), 5000); break; } }
+    if (TRACO.parar) return;
+    if (volta) await usbCmd(`$J=G90 G21 F${F} X${volta[0].toFixed(2)} Y${(-volta[1]).toFixed(2)}`);   // numa chapa, o pointer volta para a cruz
+    return; }
+/* ---------- Traçar Frame, Contorno e Peças (0.45.0, decisões do Enoque) ----------
+   Botão dividido igual em todo lugar (trHtml): o clique faz Traçar Frame e a seta abre Traçar Frame, Traçar Contorno e Traçar Peças;
+   escolher no menu já traça, e o botão continua Traçar Frame. Contorno: tudo unido numa volta só, com a menor ponte que junta as
+   peças separadas. Peças: uma volta em cada peça, na ordem de leitura. As letras de uma peça viram uma mancha (fecha 1 mm) e furos e
+   detalhes de dentro ficam de fora. Laser desligado ($J), curvas simplificadas a 0,2 mm, PARAR interrompe. No fim a cabeça volta para
+   onde estava (numa chapa, para a cruz; na calibração, o pointer para o canto). */
+const TRACO={ativo:false, parar:false};
+let TR_MODO='frame';   // 0.45.1: a seta escolhe o modo (o tracejado da prévia acompanha), o clique traça nele; volta para Frame quando a janela fecha
+const TR_NOMES={frame:'Traçar Frame', contorno:'Traçar Contorno', pecas:'Traçar Peças'};
+const trHtml = (dis, ctx) => `<span class="trx"${ctx?` data-trctx="${ctx}"`:''}><button type="button" class="trx-main" ${dis?'disabled':''} title="Percorre o trabalho com o laser desligado">${icon(IC.zoomDesign)}<span class="trx-t">${TR_NOMES[TR_MODO]}</span></button><button type="button" class="trx-car" ${dis?'disabled':''} title="Traçar Frame, Contorno ou Peças" aria-label="Modo de traçar" aria-haspopup="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg></button></span>`;
+let TR_MENU_DE=null;
+function trMenu(el){ const c=el.closest('.trx').getBoundingClientRect(); TR_MENU_DE=el.closest('.trx');
+  const it=(k,sub)=>`<button data-trmodo="${k}" class="${TR_MODO===k?'on':''}"><span>${TR_NOMES[k]}<small>${sub}</small></span>${TR_MODO===k?'<span class="ck">✓</span>':''}</button>`;
+  const d=document.createElement('div'); d.className='cxm'; d.setAttribute('role','menu'); d.style.left=c.left+'px'; d.style.top=(c.bottom+6)+'px'; d.style.zIndex=90;
+  d.innerHTML=`<div class="h">Laser desligado</div>${it('frame','O retângulo em volta de tudo')}${it('contorno','Uma volta só, por fora de tudo')}${it('pecas','Uma volta em cada peça')}`;
+  document.body.append(d); }
+document.addEventListener('click', e=>{ const car=e.target.closest('.trx .trx-car'); if (car){ e.stopPropagation(); if(!car.disabled) trMenu(car); return; }
+  const m=e.target.closest('.cxm [data-trmodo]'); if (m){ $('.cxm')?.remove(); return trEscolhe(m.dataset.trmodo); }   // escolher só troca o modo
+  const b=e.target.closest('.trx .trx-main'); if (!b || b.disabled) return; $('.cxm')?.remove(); const de=b.closest('.trx');
+  const ctx = de.dataset.trctx || (de.closest('.cal-lado') && CALW ? 'cal' : ''); if (ctx==='cal') return calTracar(TR_MODO); return tracar(TR_MODO); });
+function trEscolhe(modo){ TR_MODO=modo; $$('.trx .trx-t').forEach(t=>t.textContent=TR_NOMES[modo]); if (PV.P && $('#pvC')){ if (JOB.active) pvFollow(); else drawPreview(); } }
+// os laços do modo escolhido para o tracejado da prévia, guardados até mudar o trabalho ou o modo
+function trLacosPrevia(){ if (TR_MODO==='frame') return null; const k=TR_MODO+'|'+(PV.mini?'cal':'job')+'|'+(PV.res?PV.res.text.length+PV.res.name:'');
+  if (PV.trK!==k){ PV.trK=k; try{ PV.trL = PV.mini && CALW ? trLacos(calItens(), TR_MODO, null) : trLacos(exportItems().filter(i=>i.visible), TR_MODO, chapaAtiva()?xformTrabalho():null); }catch(err){ PV.trL=null; } }
+  return PV.trL; }
+// polígonos (Clipper) da área de uma peça, já na posição da máquina; linhas abertas viram uma faixa fina
+function trPolys(it, M){ const out=[]; leavesOf(it).forEach(l=>{ if (M) l.transform(M);
+    if (l instanceof Path && !l.closed){ const f=l.clone({insert:false}); f.flatten(0.05); const pts=f.segments.map(sg=>({X:Math.round(sg.point.x*SC), Y:Math.round(sg.point.y*SC)})); if (pts.length<2) return;
+      const co=new CL.ClipperOffset(2, 0.02*SC), r=[]; co.AddPath(pts, CL.JoinType.jtRound, CL.EndType.etOpenRound); co.Execute(r, 0.3*SC); out.push(...r); }
+    else out.push(...toCPaths(l)); }); return out; }
+// as voltas de cada modo, em mm: lista de laços [[x,y],...]
+function trLacos(itens, modo, M){ const pecas=itens.map(it=>ctOffset(ctOffset(trPolys(it, M), 1), -1)).filter(p=>p.length);   // fecha 1 mm: letras viram uma mancha
+  if (!pecas.length) return [];
+  let lacos;
+  if (modo==='pecas') lacos=pecas.flat();
+  else { let base=ctExternos(pecas.flat());
+    if (base.length>1){ const bb=CL.JS.BoundsOfPaths(base), diag=Math.hypot(bb.right-bb.left, bb.bottom-bb.top)/SC; let lo=0, hi=diag, melhor=null;   // a menor ponte que junta tudo
+      for (let k=0;k<16;k++){ const e=(lo+hi)/2, t=ctOffset(ctOffset(base, e), -e); if(t.length===1){ melhor=t; hi=e; } else lo=e; }
+      base = melhor || ctOffset(ctOffset(base, hi), -hi); }
+    lacos=base; }
+  lacos=CL.JS.Lighten(lacos, 0.2*SC).filter(p=>p.length>2).map(p=>p.map(q=>[q.X/SC, q.Y/SC]));
+  const bx=p=>p.reduce((r,[x,y])=>[Math.min(r[0],x),Math.min(r[1],y)], [1e9,1e9]);
+  return lacos.sort((a,b)=>{ const A=bx(a), B=bx(b); return Math.round(A[1]/10)-Math.round(B[1]/10) || A[0]-B[0]; }); }   // ordem de leitura
+// percorre os laços com o laser desligado, começando cada um pelo ponto mais perto de onde a cabeça está
+// liga e desliga o modo traçando: só o PARAR fica ativo e o Estado mostra Traçando (0.45.2)
+function trAtivo(v){ TRACO.ativo=v; if (v) TRACO.parar=false; document.body.classList.toggle('tracando', v); try{ usbCard(); }catch(e){} }
+// espera a máquina terminar os movimentos (duas leituras seguidas em Idle)
+async function trEsperaParar(){ await new Promise(r=>setTimeout(r, 400)); let idle=0;
+  for (let k=0;k<3000 && USB.port && !TRACO.parar;k++){ idle = USB.info.raw==='Idle' ? idle+1 : 0; if (idle>=2) return; await new Promise(r=>setTimeout(r, 200)); } }
+// manda os trechos adiantados (pelo USB o que cabe no buffer de 128 bytes da placa, pelo Wi-Fi até 10), para a máquina não parar entre eles
+async function trManda(linhas){ const wifi=!!(USB.port&&USB.port.wifi), lim={n:wifi?10:15, b:wifi?1e9:120}, pend=[]; let bytes=0;
+  for (const ln of linhas){ if (TRACO.parar || !USB.port) return false;
+    while (pend.length && (pend.length>=lim.n || bytes+ln.length+1>lim.b)){ const e=pend.shift(); const r=await e.p; bytes-=e.len; if (TRACO.parar) return false; if(!r.ok){ toast('Traçado interrompido: '+(r.err||''), 5000); return false; } }
+    pend.push({p:usbCmd(ln), len:ln.length+1}); bytes+=ln.length+1; }
+  for (const e of pend){ const r=await e.p; if (TRACO.parar) return false; if(!r.ok){ toast('Traçado interrompido: '+(r.err||''), 5000); return false; } }
+  return true; }
+// percorre os laços com o laser desligado, cada um começando pelo ponto mais perto de onde a cabeça está
+async function trPercorre(lacos, fim){ const F=Math.max(JOG.feed,3000); let cab=[(USB.info.w||[0,0])[0], -(USB.info.w||[0,0])[1]]; const linhas=[];
+  for (const L of lacos){ let k=0, d=1e18; L.forEach(([x,y],i)=>{ const dd=(x-cab[0])**2+(y-cab[1])**2; if(dd<d){ d=dd; k=i; } });
+    [...L.slice(k), ...L.slice(0,k), L[k]].forEach(([x,y])=>linhas.push(`$J=G90 G21 F${F} X${x.toFixed(2)} Y${(-y).toFixed(2)}`)); cab=L[k]; }
+  if (fim) linhas.push(`$J=G90 G21 F${F} X${fim[0].toFixed(2)} Y${(-fim[1]).toFixed(2)}`);
+  if (USB.port && USB.port.wifi) return trPeloCartao(linhas);
+  trAtivo(true);
+  try{ const ok=await trManda(linhas); if (ok) await trEsperaParar(); return ok; } finally { trAtivo(false); } }
+/* Pelo Wi-Fi o traçado vai como arquivo para o cartão da máquina, como o Enviar (0.45.3, decisão do Enoque): mandar os $J pela rede
+   transbordava a entrada da placa e chegava comando cortado (error:1). Só movimentos com o laser desligado (M5, S0), a Due lê sozinha
+   e anda sem parar entre os trechos. O PARAR pausa, espera a cabeça parar (Hold:0) e reinicia o controle, como o Parar trabalho. */
+const TR_ARQ='/tracar.g';
+async function trGravaCartao(texto){ const blob=new Blob([texto], {type:'text/plain'});
+  if (DESKTOP && DESKTOP.rede){ const r=await DESKTOP.rede.upload('tr'+Date.now(), WIFI.ip, TR_ARQ.slice(1), new Uint8Array(await blob.arrayBuffer())); if (!r.ok) return 'a máquina respondeu '+(r.erro||('HTTP '+r.status)); }
+  else { const fd=new FormData(); fd.append('path','/'); fd.append('file', blob, TR_ARQ.slice(1)); try{ await fetch(`http://${WIFI.ip}/upload`, {method:'POST', body:fd, mode:'no-cors'}); }catch(err){ return err.message; } }
+  for (let k=0;k<2;k++){ USB.files={}; await usbWrite('[ESP210]\n','Lista do cartão ([ESP210])'); const t=Date.now();
+    while(Date.now()-t<4000 && USB.files[TR_ARQ]!==blob.size) await new Promise(r=>setTimeout(r,150)); if (USB.files[TR_ARQ]===blob.size) return null; }
+  return 'o arquivo não chegou inteiro ao cartão'; }
+async function trPeloCartao(linhas){
+  const g=['; Talha · traçado com o laser desligado','G21','G90','M5', ...linhas.map(l=>{ const m=l.match(/F(\d+) X(-?[\d.]+) Y(-?[\d.]+)/); return `G1 X${m[2]} Y${m[3]} F${m[1]} S0`; }), 'M5'].join('\n')+'\n';
+  trAtivo(true); TRACO.sd=true;
+  try{ const erro=await trGravaCartao(g); if (TRACO.parar) return false; if (erro){ toast('Não consegui mandar o traçado para a máquina: '+erro, 6000); return false; }
+    await usbWrite(`[ESP220]${TR_ARQ}\n`, `Executar ${TR_ARQ} ([ESP220])`);
+    let viu=false; const t0=Date.now();   // espera começar (Run ou SD) e depois terminar (Idle sem SD)
+    while (USB.port && !TRACO.parar){ if (USB.info.raw==='Run' || USB.info.sd!=null) viu=true;
+      if (viu && USB.info.raw==='Idle' && USB.info.sd==null) break; if (!viu && Date.now()-t0>15000){ toast('A máquina não começou o traçado', 5000); return false; }
+      await new Promise(r=>setTimeout(r,250)); }
+    return !TRACO.parar; } finally { TRACO.sd=false; trAtivo(false); } }
+async function tracar(modo){ if (!USB.port) return toast('Conecte a máquina primeiro'); if (!usbIdle() || JOB.active) return toast('A máquina precisa estar parada');
+  if (modo==='frame' && !(USB.port && USB.port.wifi)){ trAtivo(true); try{ await tracarFrame(); if (!TRACO.parar) await trEsperaParar(); } finally { trAtivo(false); } return; }
+  const itens=exportItems().filter(i=>i.visible); if(!itens.length) return toast('Não há nada para traçar na prancha');
+  const chF=chapaAtiva(), M=chF ? xformTrabalho() : null; let lacos;
+  if (modo==='frame'){ const b=jobFrameBox(); if(!b) return toast('Não há nada para traçar na prancha'); lacos=[[[b.left,b.top],[b.right,b.top],[b.right,b.bottom],[b.left,b.bottom]]]; }   // Frame pelo Wi-Fi: o mesmo retângulo, pelo cartão
+  else try{ lacos=trLacos(itens, modo, M); }catch(err){ return toast('Não consegui calcular o contorno: '+err.message, 5000); }
+  if (!lacos.length) return toast('Não há nada para traçar na prancha');
+  const xs=lacos.flat(), w=Math.max(...xs.map(p=>p[0]))-Math.min(...xs.map(p=>p[0])), h=Math.max(...xs.map(p=>p[1]))-Math.min(...xs.map(p=>p[1])); { const [MW,MH]=mesaAtiva(); if(w>MW+0.01 || h>MH+0.01) return toast(`O trabalho (${fmt(w)} × ${fmt(h)} mm) é maior que a mesa da máquina (${fmt(MW)} × ${fmt(MH)} mm)`, 6000); }
+  usbDisarm(); if (chF && !await origemNoCanto()) return toast('Não consegui definir a origem no canto da chapa', 5000);
+  const w0=USB.info.w||[0,0], fim = chF ? cabecaNaCruz(chF) : [w0[0], -w0[1]];
+  toast(modo==='frame' ? 'Traçando o Frame com o laser desligado' : modo==='pecas' ? `Traçando ${lacos.length} ${lacos.length>1?'peças':'peça'} com o laser desligado` : 'Traçando o contorno com o laser desligado', 3500);
+  return trPercorre(lacos, fim); }
 function jobFrameBox(){ const chA=chapaAtiva(); if (chA){ const its=exportItems(); if(!its.length) return null; const M=xformTrabalho(); let r=null;
     its.forEach(it=>{ const b=it.bounds; [b.topLeft,b.topRight,b.bottomRight,b.bottomLeft].forEach(q=>{ const t=M.transform(q); r = r ? r.include(t) : new Rectangle(t,t); }); }); return r; }
   const gx=(LAST_EXPORT&&LAST_EXPORT.g&&LAST_EXPORT.g.xform&&PV.res) ? PV.res.text.match(/; Frame: X0=([-\d.]+) Y0=([-\d.]+) X1=([-\d.]+) Y1=([-\d.]+)/) : null; if(gx) return new Rectangle(new Point(+gx[1], -gx[2]), new Point(+gx[3], -gx[4]));
@@ -3154,7 +3263,7 @@ document.addEventListener('click', async e=>{
   const st=e.target.closest('[data-step]'); if(st){ JOG.step=+st.dataset.step; usbControls(); return; }
   const fd=e.target.closest('[data-feed]'); if(fd){ JOG.feed=+fd.dataset.feed; usbControls(); return; }
   const j=e.target.closest('[data-jog]');
-  if (j){ if(!usbIdle() || JOB.active) return toast('A máquina precisa estar parada para mover'); const d=j.dataset.jog, ax=d[0].toUpperCase(), sign=d[1]==='+'?1:-1;
+  if (j){ if (TRACO.ativo) return; if(!usbIdle() || JOB.active) return toast('A máquina precisa estar parada para mover'); const d=j.dataset.jog, ax=d[0].toUpperCase(), sign=d[1]==='+'?1:-1;
     const m=USB.info.m||[0,0]; const nx = ax==='X' ? m[0]+sign*JOG.step : m[0], ny = ax==='Y' ? m[1]+sign*JOG.step : m[1];
     // da posição em que foi ligada, a máquina não pode andar mais que a mesa inteira em nenhuma direção
     const [MW,MH]=mesaAtiva(); if (Math.abs(nx)>MW || Math.abs(ny)>MH) return toast('Movimento bloqueado: passaria do tamanho da mesa a partir de onde a máquina foi ligada', 5000);
@@ -3162,7 +3271,8 @@ document.addEventListener('click', async e=>{
   const x=e.target.closest('[data-usbx]'); if(!x) return; const a=x.dataset.usbx;
   if (a==='disarm'){ usbDisarm(); return; }
   if (a==='stop' && JOB.active){ return jobStop(); }
-  if (a==='stop'){ usbDisarm(); await usbRT(0x85,'Cancelar movimento (0x85)'); await usbRT(0x21,'Pausa imediata (!)'); return; }
+  if (a==='stop' && TRACO.sd){ TRACO.parar=true; usbDisarm(); await pausaSegura(); await usbRT(0x18,'Reiniciar controle (Ctrl+X): traçado interrompido'); return; }   // traçado do cartão (Wi-Fi)
+  if (a==='stop'){ TRACO.parar=true; usbDisarm(); await usbRT(0x85,'Cancelar movimento (0x85)'); await usbRT(0x21,'Pausa imediata (!)'); return; }
   if (a==='resume'){ await usbRT(0x7e,'Retomar (~)'); return; }
   if (a==='unlock'){ await usbCmd('$X'); return; }
   if (a==='reset'){ await pausaSegura(); await usbRT(0x18,'Reiniciar controle (Ctrl+X)'); USB.waiters.forEach(w=>w({ok:false,err:'reset'})); USB.waiters=[]; return; }
@@ -3172,14 +3282,7 @@ document.addEventListener('click', async e=>{
   if (a==='setorigin'){ usbDisarm();
     let r=await usbCmd('$WebUI/CmdSetZero'); if(!r.ok){ usbLog('in','Comando da Due não respondeu, usando G92 X0 Y0'); r=await usbCmd('G92 X0 Y0'); }
     toast(r.ok?'Origem definida na posição atual':'Não consegui definir a origem: '+(r.err||''), 4000); return; }
-  if (a==='frame'){ const b=jobFrameBox(); if(!b) return toast('Não há nada para traçar na prancha'); { const [MW,MH]=mesaAtiva(); if(b.width>MW+0.01 || b.height>MH+0.01) return toast(`O trabalho (${fmt(b.width)} × ${fmt(b.height)} mm) é maior que a mesa da máquina (${fmt(MW)} × ${fmt(MH)} mm)`, 6000); }
-    usbDisarm(); toast(`Traçando o Frame: ${fmt(b.width)} × ${fmt(b.height)} mm a partir da origem, laser desligado`, 3500);
-    const F=Math.max(JOG.feed,3000); const pts=[[b.left,b.top],[b.right,b.top],[b.right,b.bottom],[b.left,b.bottom],[b.left,b.top]];
-    const chF=chapaAtiva(); if (chF && !await origemNoCanto()) return toast('Não consegui definir a origem no canto da chapa', 5000);
-    const volta=chF ? cabecaNaCruz(chF) : null;
-    for (const [px,py] of pts){ const r=await usbCmd(`$J=G90 G21 F${F} X${px.toFixed(2)} Y${(-py).toFixed(2)}`); if(!r.ok){ toast('Frame interrompido: '+(r.err||''), 5000); break; } }
-    if (volta) await usbCmd(`$J=G90 G21 F${F} X${volta[0].toFixed(2)} Y${(-volta[1]).toFixed(2)}`);   // numa chapa, o pointer volta para a cruz
-    return; }
+  if (a==='frame') return tracar('frame');
 });
 async function usbWrite(text, label, quiet){ if(!USB.writer) return; await USB.writer.write(new TextEncoder().encode(text)); if(!quiet) usbLog('tx', label||text.trim()); }
 // comandos de linha: cada um espera o "ok" ou "error" correspondente, na ordem
@@ -3776,7 +3879,7 @@ function drawPreview(){
   let v=[0,0,bw,bh];
   if (PV.view==='design'){ const f=P.frame || (()=>{ let b=null; P.segs.forEach(s=>{ if(!s.on) return; const e=[Math.min(s.x0,s.x1),Math.min(s.y0,s.y1),Math.max(s.x0,s.x1),Math.max(s.y0,s.y1)]; b=b?[Math.min(b[0],e[0]),Math.min(b[1],e[1]),Math.max(b[2],e[2]),Math.max(b[3],e[3])]:e; }); return b; })();
     if (f){ const pad=Math.max(3, Math.max(f[2]-f[0], f[3]-f[1])*0.06); v=[f[0]-pad, f[1]-pad, f[2]+pad, f[3]+pad]; } }
-  const mt=52; const vw=v[2]-v[0], vh=v[3]-v[1]; const sc=Math.min((W-2*m)/vw, (H-m-mt)/vh)*PV.z; PV.fitC=[(v[0]+v[2])/2,(v[1]+v[3])/2]; const cc=PV.c||PV.fitC; const ox=W/2-cc[0]*sc, oy=mt+(H-m-mt)/2-cc[1]*sc; PV.xf={sc, ox, oy, W, H, mt, m};
+  const mt=PV.mini?10:52; const vw=v[2]-v[0], vh=v[3]-v[1]; const sc=Math.min((W-2*m)/vw, (H-m-mt)/vh)*PV.z; PV.fitC=[(v[0]+v[2])/2,(v[1]+v[3])/2]; const cc=PV.c||PV.fitC; const ox=W/2-cc[0]*sc, oy=mt+(H-m-mt)/2-cc[1]*sc; PV.xf={sc, ox, oy, W, H, mt, m};
   const zl=$('#pvZl'); if(zl) zl.textContent=Math.round(PV.z*100)+'%';
   const fitted = PV.z===1 && !PV.c; const bd=$('[data-pv=zd]'), bb=$('[data-pv=zb]'); if(bd) bd.classList.toggle('on', fitted && PV.view==='design'); if(bb) bb.classList.toggle('on', fitted && PV.view!=='design');
   const X=v=>ox+v*sc, Y=v=>oy+v*sc;
@@ -3785,7 +3888,9 @@ function drawPreview(){
   if (PV.chapa){ const {ch, M}=PV.chapa; ctx.save(); ctx.setTransform(dpr*sc*M[0], dpr*sc*M[1], dpr*sc*M[2], dpr*sc*M[3], dpr*(sc*M[4]+ox), dpr*(sc*M[5]+oy));   // sombra bem fraca da chapa
     ctx.fillStyle='rgba(250,214,92,0.16)'; ctx.fillRect(0,0,ch.w,ch.h); if(ch.usado){ ctx.fillStyle='rgba(124,74,30,0.14)'; ctx.fill(new Path2D(ch.usado), 'evenodd'); } if(ch.furos){ ctx.fillStyle='#ffffff'; ctx.fill(new Path2D(ch.furos), 'evenodd'); }
     ctx.restore(); }
-  if (P.frame){ const f=P.frame; ctx.setLineDash([5,4]); ctx.strokeStyle=corTema('accent','#9a6a4f'); ctx.strokeRect(X(f[0]),Y(f[1]),(f[2]-f[0])*sc,(f[3]-f[1])*sc); ctx.setLineDash([]); }
+  const trL=trLacosPrevia();
+  if (trL){ ctx.setLineDash([6,4]); ctx.strokeStyle=corTema('accent','#9a6a4f'); ctx.lineWidth=2; ctx.beginPath(); trL.forEach(L=>{ L.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y))); ctx.closePath(); }); ctx.stroke(); ctx.setLineDash([]); }
+  else if (P.frame){ const f=P.frame; ctx.setLineDash([5,4]); ctx.strokeStyle=corTema('accent','#9a6a4f'); ctx.strokeRect(X(f[0]),Y(f[1]),(f[2]-f[0])*sc,(f[3]-f[1])*sc); ctx.setLineDash([]); }
   const col={CORTE:'#dc2626', CONTORNO:'#2563eb', PREENCHIMENTO:'#2a2620'};
   // gravação: o tom vem da potência do trecho, comparada com a potência de Gravar do material (nível 5)
   const pw100 = (LAST_EXPORT && LAST_EXPORT.params && LAST_EXPORT.params.engrave && LAST_EXPORT.params.engrave[0]) || null;
@@ -3796,6 +3901,8 @@ function drawPreview(){
   const nivelS = sv => { let best=NIV_N, bd=1e9; for (const n in NIVEIS){ const dd=Math.abs(sv-sDe(n)); if(dd<bd){ bd=dd; best=+n; } } return best; };
   for (const n in NIVEIS) col['PREENCHIMENTO'+n]=NIVEIS[n].cor;
   const T=PV.t; let head=null, headOn=false; let cur=null;
+  if (PV.mini && T<P.total){ ctx.save(); ctx.strokeStyle='rgba(120,110,95,.22)'; ctx.lineWidth=Math.max(0.8, sc*0.1); ctx.beginPath();   // no assistente: o que ainda falta gravar, bem claro
+    for (const s of P.segs){ if (s.on && s.t0>=T){ ctx.moveTo(X(s.x0),Y(s.y0)); ctx.lineTo(X(s.x1),Y(s.y1)); } } ctx.stroke(); ctx.restore(); }
   const flush=()=>{ if(cur){ ctx.stroke(); cur=null; } };
   for (const s of P.segs){ if(s.t0>T) break;
     const f = s.t1<=T ? 1 : (T-s.t0)/(s.t1-s.t0); const x1=s.x0+(s.x1-s.x0)*f, y1=s.y0+(s.y1-s.y0)*f;
@@ -3814,7 +3921,7 @@ document.addEventListener('click', async e=>{ const b=e.target.closest('[data-pv
   if (a==='play'){ PV.playing=!PV.playing; if(PV.playing){ if(PV.t>=PV.P.total) PV.t=0; PV.last=0; PV.raf=requestAnimationFrame(pvLoop); } else cancelAnimationFrame(PV.raf); setPlayIcon(); }
   if (a==='zd' || a==='zb'){ PV.view = a==='zd' ? 'design' : 'board'; PV.z=1; PV.c=null; drawPreview(); return; }
   if (a==='zin' || a==='zout') return pvZoom(a==='zin'?Math.SQRT2:1/Math.SQRT2);
-  if (a==='back'){ cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#mbox').classList.remove('wide','xwide'); exportDialog(LAST_EXPORT); }
+  if (a==='back'){ TR_MODO='frame'; cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#mbox').classList.remove('wide','xwide'); exportDialog(LAST_EXPORT); }
   if (a==='dueit') return dueIt();
   if (a==='usb'){ cancelAnimationFrame(PV.raf); PV.playing=false; PV.P=null; $('#mbox').classList.remove('wide'); const L=LAST_EXPORT; return jobPrepare(L.params, L.g, L.matName); }
   if (a==='dl' && !libera('gcode')) return travado('gcode');
@@ -4470,9 +4577,9 @@ function sheetRow(matId, title){ const s=costStore().sheets[matId]||{}; const v=
 function sheetNote(id){ const el=$('#sheetNote'); if(!el) return; const s=costStore().sheets[id]||{}; const p=cv0(s.price), w=cv0(s.w), h=cv0(s.h);
   el.innerHTML = p>0&&w>0&&h>0 ? `${money(p/(w*h)*1e4)} por 100 cm² (${money(p/(w*h)*1e6)} por m²). Salvo automaticamente.` : 'Usado no Orçamento. Salvo automaticamente ao digitar.'; }
 /* ---------- Sobre o Talha ---------- */
-const TALHA_RELEASE='0.43.3';
+const TALHA_RELEASE='0.45.3';
 const DESKTOP_MINIMO='0.7.0';   // versão mínima do Talha Desktop que este editor pede; subir quando o editor usar função nova da ponte (TALHA_DESKTOP)   // versão do Talha (muda a cada versão fechada no Git)
-const TALHA_VERSION='2026.12.06-1708', TALHA_BUILD='06/12/2026 às 17:08';
+const TALHA_VERSION='2026.12.07-0920', TALHA_BUILD='07/12/2026 às 09:20';
 const TALHA_FULL=`${TALHA_RELEASE} (${TALHA_VERSION})`;
 function browserName(){ const u=navigator.userAgent; const m=u.match(/(Edg|OPR|Chrome|Firefox|Version)\/([\d.]+)/); const n=m?({Edg:'Edge',OPR:'Opera',Version:'Safari'})[m[1]]||m[1]:'navegador'; return m?`${n} ${m[2].split('.')[0]}`:n; }
 function aboutInfo(){ return [`Talha ${TALHA_FULL}`+(TALHA_BUILD?` (${TALHA_BUILD})`:''), `Navegador: ${browserName()}`, `Cabo USB (Web Serial): ${'serial' in navigator?'disponível':'não disponível'}`, `Endereço: ${location.origin==='null'?'arquivo local':location.origin}`].join('\n'); }
@@ -4629,6 +4736,7 @@ document.addEventListener('click', e=>{ const b=e.target.closest('[data-cf]'); i
   if (a==='enc-teste'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return encaixeTesteDialog(mc, mat.id); }
   if (a==='cal-teste'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return calibraAssistente(mc, mat.id); }
   if (a==='cal-conf'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return calibraAssistente(mc, mat.id, {conferir:true}); }
+  if (a==='cal-copiar'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return calCopiarDialog(mc, mat.id); }
   if (a==='cal-limpar'){ const all=calibracoes(); if(all[mc]) delete all[mc][mat.id]; calibraGrava(all); machinesDialog({mc, mat:mat.id}); return toast('Calibração apagada. A gravação volta a usar a potência de Gravar.', 4500); }
   if (a==='enc-res'){ if(cfgDirty()) toast('Alterações não salvas foram descartadas'); return encaixeResultadoDialog(mc, mat.id); }
   if (a==='enc-limpar'){ const all=encaixes(); if(all[mc]) delete all[mc][mat.id]; try{ localStorage.setItem('talha.encaixe', JSON.stringify(all)); }catch(err){} machinesDialog({}); return toast(`Encaixe de “${mat.name}” apagado`); }
@@ -4707,23 +4815,36 @@ const velGravar = mat => mat && mat.p && mat.p.engrave && mat.p.engrave[1]!=null
 function calVelDiferente(mc, mat, vel){ const c=calibraDe(mc, mat.id); return c && c.vel!=null && Math.abs((vel!=null?vel:velGravar(mat))-c.vel)>0.001 ? c : null; }
 function calGamma(piso, meio, topo){ if (!(topo>piso) || !(meio>piso) || !(meio<topo)) return 1;
   const f=(Math.log(meio)-Math.log(piso))/(Math.log(topo)-Math.log(piso)); return Math.max(0.25, Math.min(4, Math.log(f)/Math.log(0.5))); }
+// materiais desta máquina já calibrados (a cópia fica na mesma máquina: os números da régua dependem do laser, decisão do Enoque 0.44.0)
+const calOutros = (mc, matId) => dueMaterials(mc).filter(m=>m.id!==matId && calibraDe(mc, m.id));
+function calCopiarDialog(mc, matId){ const alvo=dueMaterials(mc).find(m=>m.id===matId), lst=calOutros(mc, matId);
+  janela(`<h2>Copiar a calibração</h2><p style="margin-top:0">Use as escolhas de um material já calibrado na ${esc(MACHINES[mc].name)} para ${esc(alvo.name)}. Serve para um material com as mesmas características. Você confere as escolhas antes de concluir.</p>
+    <label class="lab">Copiar de</label><select class="sel" id="calDe">${lst.map(m=>{ const c=calibraDe(mc, m.id); return `<option value="${esc(m.id)}">${esc(m.name)} · nº ${c.n.v}, ${c.n.m} e ${c.n.p}</option>`; }).join('')}</select>
+    <p class="note">Só aparecem os materiais desta máquina, porque a régua depende da potência do laser.</p>
+    <div class="mfoot"><button class="btn" data-calcp="nao">Cancelar</button><button class="btn go" data-calcp="sim">Copiar e conferir</button></div>`);
+  CALCP={mc, matId}; }
+let CALCP=null;
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-calcp]'); if(!b || !CALCP) return; const {mc, matId}=CALCP; CALCP=null;
+  if (b.dataset.calcp==='nao') return machinesDialog({mc, mat:matId});
+  calibraAssistente(mc, matId, {de:$('#calDe').value}); });
 function calibraBox(mc, mat){ const c=calibraDe(mc, mat.id), dv=calVelDiferente(mc, mat);
   const corpo = c ? `<p class="note" style="margin:4px 0 8px">Visível a partir do nº ${c.n.v} · cinza médio nº ${c.n.m} · preto nº ${c.n.p}. Feita em ${new Date(c.em).toLocaleDateString('pt-BR')} na velocidade ${fmt(c.vel)}. Os 16 níveis e os tons das imagens seguem esta calibração, e a potência de Gravar deste material não é mais usada.</p>`
       +(dv?`<p class="aviso-cal" id="calAviso">A velocidade de Gravar agora é ${fmt(velGravar(mat))}, diferente da calibração (${fmt(c.vel)}). Os tons mudam com a velocidade. Calibre de novo.</p>`:'')
       +`<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-cf="cal-teste">Refazer</button><button class="btn" data-cf="cal-conf">Conferir</button><button class="btn" data-cf="cal-limpar">Limpar</button></div>`
     : `<p class="note" style="margin:4px 0 8px">Um assistente grava uma régua com 20 potências, você diz qual quadrado ficou visível primeiro, qual parece um cinza médio e qual é o preto que aceita, e o Talha monta os 16 níveis e os tons das imagens de ${esc(mat.name)} a partir disso. Sem calibração, vale a potência de Gravar.</p>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-cf="cal-teste">Calibrar a gravação</button></div>`;
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-cf="cal-teste">Calibrar a gravação</button>${calOutros(mc, mat.id).length?'<button class="btn" data-cf="cal-copiar">Copiar de outro material…</button>':''}</div>`;
   return `<div class="enc-box"><div class="ex-sec" style="margin-top:0">Calibração da gravação</div>${corpo}</div>`; }
 function calTxt(f){ return (str,x,y,h)=>{ const cp=new CompoundPath({pathData:f.getPath(str,0,0,10).toPathData(3), insert:false}); cp.scale(h/cp.bounds.height, cp.bounds.topLeft); cp.translate(new Point(x-cp.bounds.center.x, y-cp.bounds.center.y)); return cp; }; }
 // a régua: 2 fileiras de 10 quadrados de 8 mm, números em Marcar em cima de cada um e a legenda no alto
 // o nível de cada quadrado só dá a cor na tela; quem grava é o S fixo (sGravar)
-function reguaCalibra(matNome, vel){ const L=8, G=2.5, ROW=L+6, txt=calTxt(FONTS[fonteMarca()]), itens=[];
-  const W=10*L+9*G, nums=[txt(`Calibrar ${matNome}  velocidade ${fmt(vel)}`, W/2, 2, 2.6)];
+function reguaCalibra(matNome, vel){ const L=8, G=2.5, ROW=L+6, txt=calTxt(FONTS[fonteMarca()]), pecas=[];
+  // cada quadrado, com o seu número, é uma peça: gravados um de cada vez, do 1 ao 20, dá para parar quando um queimar demais (0.44.0)
+  const W=10*L+9*G, tit=txt(`Calibrar ${matNome}  velocidade ${fmt(vel)}`, W/2, 2, 2.6); tit.data={op:'score', name:'Título'}; pecas.push(tit);
   for (let i=0;i<CAL_N;i++){ const c=i%10, r=Math.floor(i/10), x=c*(L+G), y=7+r*ROW+4;
-    const q=new Path.Rectangle({rectangle:new Rectangle(x, y, L, L), insert:false}); q.data={op:'engrave', nivel:Math.round(1+15*i/(CAL_N-1)), sGravar:calS(i), name:`Quadrado ${i+1}`}; itens.push(q);
-    nums.push(txt(String(i+1), x+L/2, y-2.2, 2.4)); }
-  const marcas=nums.slice(1).reduce((a,c)=>a.unite(c,{insert:false}), nums[0]); marcas.data={op:'score', name:'Números'}; itens.push(marcas);
-  const g=new Group({children:itens, insert:false}); g.data={type:'group', name:`Calibração da gravação (${matNome})`}; return [g]; }
+    const q=new Path.Rectangle({rectangle:new Rectangle(x, y, L, L), insert:false}); q.data={op:'engrave', nivel:Math.round(1+15*i/(CAL_N-1)), sGravar:calS(i), name:`Quadrado ${i+1}`};
+    const n=txt(String(i+1), x+L/2, y-2.2, 2.4); n.data={op:'score', name:'Número'};
+    const g=new Group({children:[n, q], insert:false}); g.data={type:'group', name:`Quadrado ${i+1}`}; pecas.push(g); }
+  return pecas; }
 // a conferência: os 16 níveis já calibrados e uma faixa de imagem do branco ao preto
 function reguaConferir(matNome){ const L=8, G=3, ROW=L+6, txt=calTxt(FONTS[fonteMarca()]), itens=[];
   const W=8*L+7*G, nums=[txt(`Conferir ${matNome}`, W/2, 2, 2.6)];
@@ -4746,21 +4867,31 @@ function calCalcDe(v, m, p){ if (v==null || m==null || p==null) return null; if 
   const piso=calS(v-1), meio=calS(m-1), topo=calS(p-1); return {piso, meio, topo, g:Math.round(calGamma(piso, meio, topo)*1000)/1000}; }
 const calWMat = () => dueMaterials(CALW.mc).find(x=>x.id===CALW.mat);
 // itens com o canto de cima à esquerda em 0,0 (o início da gravação)
-function calNoCanto(itens){ const g=itens[0]; g.translate(new Point(-g.bounds.left, -g.bounds.top)); return itens; }
+const calCaixa = itens => itens.slice(1).reduce((r,it)=>r.unite(it.bounds), itens[0].bounds);
+function calNoCanto(itens){ const b=calCaixa(itens), d=new Point(-b.left, -b.top); itens.forEach(it=>it.translate(d)); return itens; }
 function calGcode(itens, cal){ const m=calWMat(), vel=velGravar(m), sc=(m.p.score&&m.p.score[0]!=null)?m.p.score:[20,40];
   let res=10; try{ const p=JSON.parse(localStorage.getItem('talha.exportPref')||'{}'); if(p.g && p.g.res) res=p.g.res; }catch(e){}
   GC_ITEMS=itens; CAL_FORCADA=cal||null;
   try{ return buildGcode({cut:sc, score:sc, engrave:[(m.p.engrave&&m.p.engrave[0]!=null)?m.p.engrave[0]:10, vel]}, {passCut:1, passScore:1, res, order:'piece', machine:CALW.mc}, m.name); }
   finally{ GC_ITEMS=null; CAL_FORCADA=null; } }
+// G-code do que vai ser gravado (régua ou conferência), feito uma vez e usado na prévia e na gravação
+function calRes(){ const k=CALW.alvo+'|'+JSON.stringify(CALW.alvo==='conf'?CALW.cal:null); if (!CALW.res || CALW.resK!==k){ CALW.res=calGcode(calItens(), CALW.alvo==='conf'?CALW.cal:null); CALW.resK=k; } return CALW.res; }
+function calPrevia(segue){ try{ const res=calRes(); PV.P=parseGcode(res.text); PV.res=res; PV.view='design'; PV.z=1; PV.c=null; PV.chapa=null; PV.travel=false; PV.playing=false; PV.mini=true;
+    PV.t = segue && JOB.active ? 0 : PV.P.total; }catch(err){ PV.P=null; return; }
+  requestAnimationFrame(()=>{ if (segue && JOB.active) pvFollow(); else drawPreview(); });
+  try{ PV.ro?.disconnect(); PV.ro=new ResizeObserver(()=>{ if(PV.P && $('#pvC') && CALW) { if (JOB.active) pvFollow(); else drawPreview(); } }); PV.ro.observe($('.cal-pv')); }catch(e){} }
+const calPvHtml = () => `<div class="pv-wrap cal-pv"><canvas id="pvC"></canvas></div>`;
 function calItens(){ const m=calWMat(); return calNoCanto(CALW.alvo==='conf' ? reguaConferir(m.name) : reguaCalibra(m.name, velGravar(m))); }
 function calibraAssistente(mc, matId, o={}){ if (!libera('envio')) return travado('envio'); if (maquinaAtiva()!==mc && !USB.port) definirAtiva(mc);   // o Conectar é o da máquina ativa
   const c=calibraDe(mc, matId); CALW={mc, mat:matId, passo:o.conferir?5:1, alvo:o.conferir?'conf':'regua', volta:o.volta||'cfg', v:c?c.n.v:null, m:c?c.n.m:null, p:c?c.n.p:null, salvo:false, jaSalva:!!c, ini:c?[c.n.v,c.n.m,c.n.p].join():''};
-  if (o.conferir){ CALW.cal=calEsc(c); } calPasso(); }
+  if (o.conferir){ CALW.cal=calEsc(c); }
+  if (o.de){ const d=calibraDe(mc, o.de); if (d){ CALW.v=d.n.v; CALW.m=d.n.m; CALW.p=d.n.p; CALW.passo=4; } }   // cópia de outro material: abre no Resultado com as escolhas dele
+  calPasso(); }
 // a régua na tela, do claro ao escuro, para comparar com a gravada
 function calReguaTela(){ return `<div class="cal-tela">${Array.from({length:CAL_N},(_,i)=>{ const t=Math.max(0,Math.min(1,(i-2)/13)), l=Math.round(236-t*204);
   const k=['v','m','p'].find(x=>CALW[x]===i+1); return `<span class="${k?'on':''}" style="background:rgb(${l},${Math.round(l*0.88)},${Math.round(l*0.74)});color:${l<130?'#fff':'#3a2e22'}">${i+1}${k?`<i>${{v:'visível',m:'médio',p:'preto'}[k]}</i>`:''}</span>`; }).join('')}</div>
   <p class="note" style="margin:4px 0 0">Só uma ideia de como os tons sobem. Escolha olhando a régua gravada na peça.</p>`; }
-function calPasso(){ if(!CALW) return; const m=calWMat(), M=MACHINES[CALW.mc], P=n=>passos(n, 6, CALW_NOMES), vel=velGravar(m);
+function calPasso(){ if(!CALW) return; PV.P=null; const m=calWMat(), M=MACHINES[CALW.mc], P=n=>passos(n, 6, CALW_NOMES), vel=velGravar(m);
   const top=`<h2>Calibrar a gravação</h2><p class="note" style="margin:-4px 0 8px">${esc(m.name)} na ${esc(M.name)}</p>`;
   if (CALW.passo===1) return janela(`${top}${P(1)}
     <p style="margin-top:0">Cada máquina e cada material escurecem de um jeito. A calibração descobre a partir de que potência a gravação aparece e qual é o preto que você aceita, e monta os 16 níveis e os tons das imagens a partir disso.</p>
@@ -4769,16 +4900,18 @@ function calPasso(){ if(!CALW) return; const m=calWMat(), M=MACHINES[CALW.mc], P
     <li>O Talha grava uma conferência com os 16 níveis e uma faixa de tons, e você conclui.</li></ol>
     <p class="note">Separe um retalho de ${esc(m.name)} de uns 11 × 5 cm. A gravação usa a velocidade de Gravar do material (${fmt(vel)}), e nada é colocado no projeto aberto.</p>
     ${conexaoHtml()}
-    <div class="mfoot"><button class="btn" data-calw="fechar">Cancelar</button><button class="btn go" data-calw="ir2" ${USB.port?'':'disabled'}>Continuar</button></div>`, true);
-  if (CALW.passo===2 || CALW.passo===5){ const conf=CALW.alvo==='conf', b=calItens()[0].bounds;
-    return janela(`${top}${P(conf?5:2)}${conexaoHtml()}
-    ${USB.port?`<p style="margin-top:0">Ponha o retalho na mesa e leve o <b>pointer</b> até o canto de cima à esquerda de onde a ${conf?'conferência':'régua'} deve ser gravada. Ela ocupa <b>${fmt(b.width)} × ${fmt(b.height)} mm</b> a partir dali, para a direita e para baixo.</p>
-      <p class="note">O início é definido sozinho na posição do pointer quando você clicar em Gravar. Traçar frame mostra a área com o laser desligado e volta o pointer para o canto.</p>${jogHtml()}`:''}
-    <div class="mfoot"><button class="btn" data-calw="${conf?'ir4':'ir1'}">Voltar</button><button class="btn" data-calw="inicio" ${USB.port?'':'disabled'}>Definir início aqui</button><button class="btn" data-calw="frame" ${USB.port?'':'disabled'}>Traçar frame</button><button class="btn go" data-calw="gravar" ${USB.port?'':'disabled'}>${conf?'Gravar a conferência':'Gravar a régua'}</button></div>`, true); }
+    <div class="mfoot"><button class="btn" data-calw="fechar">Cancelar</button><button class="btn" data-calw="ir4">Já gravei a régua, informar o resultado</button><button class="btn go" data-calw="ir2" ${USB.port?'':'disabled'}>Continuar</button></div>`, true);
+  if (CALW.passo===2 || CALW.passo===5){ const conf=CALW.alvo==='conf', b=calCaixa(calItens());
+    if (!USB.port) return janela(`${top}${P(conf?5:2)}${conexaoHtml()}
+    <div class="mfoot"><button class="btn" data-calw="${conf?'ir4':'ir1'}">Voltar</button><button class="btn go" disabled>${conf?'Gravar a conferência':'Gravar a régua'}</button></div>`, true);
+    janela(`${top}${P(conf?5:2)}${conexaoHtml()}
+    <p style="margin-top:0">Ponha o retalho na mesa e leve o <b>pointer</b> até o canto de cima à esquerda de onde a ${conf?'conferência':'régua'} deve ser gravada. Ela ocupa <b>${fmt(b.width)} × ${fmt(b.height)} mm</b> a partir dali, para a direita e para baixo. O início é definido sozinho na posição do pointer quando você clicar em Gravar.</p>
+    <div class="cal-corpo"><div class="cal-grid">${calPvHtml()}<div class="cal-lado">${jogHtml()}</div></div></div>
+    <div class="mfoot"><button class="btn" data-calw="${conf?'ir4':'ir1'}">Voltar</button><button class="btn" data-calw="inicio" ${USB.port?'':'disabled'}>Definir início aqui</button><button class="btn go" data-calw="gravar">${conf?'Gravar a conferência':'Gravar a régua'}</button></div>`, true); $('#mbox').classList.add('calw'); return calPrevia(false); }
   if (CALW.passo===3) return janela(`${top}${P(CALW.alvo==='conf'?5:3)}
-    <p style="margin-top:0">${CALW.alvo==='conf'?'Gravando a conferência com os 16 níveis calibrados e a faixa de tons.':'Gravando a régua. Os últimos quadrados queimam forte: se já passou do preto que você aceita, pode parar, que o resultado continua valendo.'}</p>
-    <div id="calJob">${JOB.active?jobCard():''}</div>
-    <div class="mfoot"><button class="btn" data-calw="parar">Parar</button></div>`, true);
+    <p style="margin-top:0">${CALW.alvo==='conf'?'Gravando a conferência com os 16 níveis calibrados e a faixa de tons.':'Gravando a régua, um quadrado de cada vez, do 1 ao 20. Se um quadrado já passou do preto que você aceita, pode parar, que os anteriores continuam valendo.'}</p>
+    <div class="cal-corpo">${calPvHtml()}<div id="calJob">${JOB.active?jobCard():'<p class="note">Preparando o envio…</p>'}</div></div>
+    <div class="mfoot"><button class="btn" data-calw="parar">Parar</button></div>`, true), $('#mbox').classList.add('calw'), calPrevia(true);
   if (CALW.passo===6 && CALW.parou) return janela(`${top}${P(CALW.alvo==='conf'?5:3)}
     <p style="margin-top:0">${CALW.alvo==='conf'?'A conferência não terminou.':'A régua não terminou. Se os quadrados gravados já passaram do preto que você aceita, pode seguir para o resultado.'}</p>
     <div class="mfoot"><button class="btn" data-calw="${CALW.alvo==='conf'?'ir5':'ir2'}">Gravar de novo</button>${CALW.alvo==='conf'?'<button class="btn go" data-calw="ir7">Avaliar assim mesmo</button>':'<button class="btn go" data-calw="ir4">Seguir para o resultado</button>'}</div>`, true);
@@ -4803,6 +4936,11 @@ function calFechar(){ if (!CALW) return false;
   if (mudou){ CALW.perguntou=true; janela(`<h2>Guardar as escolhas?</h2><p style="margin-top:0">Você escolheu os quadrados ${CALW.v}, ${CALW.m} e ${CALW.p}, mas ainda não concluiu a calibração.</p>
     <div class="mfoot"><button class="btn" data-calw="voltarw">Continuar no assistente</button><button class="btn" data-calw="descartar">Descartar</button><button class="btn go" data-calw="guardar">Guardar e sair</button></div>`); return true; }
   const {mc, mat, volta}=CALW; CALW=null; setTimeout(()=>{ if (volta==='export') exportSVGFile(); else machinesDialog({mc, mat}); }, 0); return false; }
+async function calTracar(modo){ if (!CALW) return; if (!USB.port) return toast('Conecte a máquina primeiro'); if (!usbIdle() || JOB.active) return toast('A máquina precisa estar parada');
+  const itens=calItens(), p=pointerOff(CALW.mc); if(!await calOrigem()) return toast('Não consegui definir o início na máquina', 5000); usbDisarm();
+  let lacos; if (modo==='frame'){ const bx=calCaixa(itens); lacos=[[[bx.left,bx.top],[bx.right,bx.top],[bx.right,bx.bottom],[bx.left,bx.bottom]]]; }
+  else { try{ lacos=trLacos(itens, modo, null); }catch(err){ return toast('Não consegui calcular o contorno: '+err.message, 5000); } }
+  return trPercorre(lacos, [-p[0], -p[1]]); }   // o pointer volta para o canto
 async function calOrigem(){ const p=pointerOff(CALW.mc); return zerarOrigemEm(-p[0], -p[1]); }
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-calwn]'); if(!b || !CALW) return; const [k,i]=b.dataset.calwn.split(':'); CALW[k]=+i; calPasso(); });
 document.addEventListener('click', async e=>{ const b=e.target.closest('[data-calw]'); if(!b) return; const a=b.dataset.calw;
@@ -4818,20 +4956,17 @@ document.addEventListener('click', async e=>{ const b=e.target.closest('[data-ca
   if (a==='ir5'){ const c=calCalcDe(CALW.v, CALW.m, CALW.p); if(!c || c.erro) return; CALW.cal={piso:c.piso, topo:c.topo, g:c.g, cal:true}; CALW.passo=5; CALW.alvo='conf'; CALW.parou=false; return calPasso(); }
   if (a==='ir7'){ CALW.passo=7; CALW.parou=false; return calPasso(); }
   if (a==='semconf' || a==='concluir'){ if(!calSalvar()) return; toast(`Calibração de ${calWMat().name} concluída. Os 16 níveis e os tons das imagens já seguem a escala nova.`, 6000); return calSair(); }
-  if (a==='parar'){ if (JOB.active) await jobStop(); return; }
+  if (a==='parar'){ if (JOB.active){ if (JOB.wifi && !JOB.sent && (JOB.fase==='enviando'||JOB.fase==='conferindo')) return wifiCancelar(); await jobStop(); } return; }
   if (!USB.port) return toast('Conecte a máquina primeiro');
   if (!usbIdle() || JOB.active) return toast('A máquina precisa estar parada');
   if (a==='inicio'){ const ok=await calOrigem(); return toast(ok?'Início definido na posição do pointer':'Não consegui definir o início na máquina', 4000); }
-  if (a==='frame'){ const bx=calItens()[0].bounds, p=pointerOff(CALW.mc); if(!await calOrigem()) return toast('Não consegui definir o início na máquina', 5000);
-    usbDisarm(); const F=Math.max(JOG.feed,3000);
-    for (const [px,py] of [[bx.left,bx.top],[bx.right,bx.top],[bx.right,bx.bottom],[bx.left,bx.bottom],[bx.left,bx.top]]){ const r=await usbCmd(`$J=G90 G21 F${F} X${px.toFixed(2)} Y${(-py).toFixed(2)}`); if(!r.ok){ toast('Frame interrompido: '+(r.err||''), 5000); break; } }
-    await usbCmd(`$J=G90 G21 F${F} X${(-p[0]).toFixed(2)} Y${(p[1]).toFixed(2)}`); return; }   // o pointer volta para o canto
   if (a==='gravar'){ b.disabled=true; if(!await calOrigem()){ b.disabled=false; return toast('Não consegui definir o início na máquina', 5000); }
-    let res; try{ res=calGcode(calItens(), CALW.alvo==='conf'?CALW.cal:null); }catch(err){ b.disabled=false; return toast('Não foi possível gerar o G-code: '+err.message, 5000); }
+    let res; try{ res=calRes(); }catch(err){ b.disabled=false; return toast('Não foi possível gerar o G-code: '+err.message, 5000); }
     const alvo=CALW.alvo; if (alvo==='regua'){ try{ localStorage.setItem('talha.calibraTeste', JSON.stringify({mc:CALW.mc, mat:CALW.mat, vel:velGravar(calWMat()), em:new Date().toISOString()})); }catch(err){} }
-    JOB.pending=jobParse(res, calWMat().name); JOB.done=false; JOB.err=null; await jobStart();
-    if (!JOB.active){ b.disabled=false; return; }
-    CALW.passo=3; calPasso(); jobProgressUI();
+    JOB.pending=jobParse(res, calWMat().name); JOB.done=false; JOB.err=null; const volta=CALW.passo; CALW.passo=3; calPasso();
+    await jobStart(); if(!CALW) return;
+    if (!JOB.active){ CALW.passo=volta; calPasso(); if (JOB.err) toast(JOB.err, 5000); return; }   // não começou ou o envio foi cancelado
+    pvJobUI(); pvFollow();
     const ok=await esperarTrabalho(); if(!CALW) return;
     if (ok){ CALW.passo = alvo==='conf' ? 7 : 4; return calPasso(); }
     CALW.passo=6; CALW.parou=true; return calPasso(); }
